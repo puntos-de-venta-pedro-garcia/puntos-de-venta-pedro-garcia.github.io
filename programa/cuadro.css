@@ -1,0 +1,348 @@
+/* Puntos de venta Pedro García en el mundo · cómo se ve.
+   La imagen de Pedro García: su web en blanco y negro, con menús en mayúsculas espaciadas;
+   su Instagram, con burdeos, oliva, crema rosada y arena, y titulares en serif clásica.
+   Daltónico: las cosas se distinguen por forma y texto, nunca solo por color. */
+@font-face{font-family:Assistant;font-weight:400 600;font-display:swap;src:url(letras/assistant-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Assistant;font-weight:400 600;font-display:swap;src:url(letras/assistant-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Bodoni Moda";font-weight:400;font-display:swap;src:url(letras/bodoni-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bodoni Moda";font-weight:400;font-display:swap;src:url(letras/bodoni-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Bodoni Moda";font-style:italic;font-weight:400;font-display:swap;src:url(letras/bodoni-cursiva-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bodoni Moda";font-style:italic;font-weight:400;font-display:swap;src:url(letras/bodoni-cursiva-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+:root{
+  --negro:#0d0d0d; --blanco:#fff; --fondo:#f8f4ef; --crema:#efe4d9; --arena:#cdbb9f; --arena-raya:#8c7656;
+  --burdeos:#2c0d0a; --oliva:#5a5426; --gris:#6e6a64; --raya:#e4dbcf; --oliva-claro:#f4f2e6;
+  --letra:Assistant,"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;
+  --serif:"Bodoni Moda",Didot,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--negro);font:16px/1.5 var(--letra)}
+.serif{font-family:var(--serif);font-weight:400}
+.mayus{text-transform:uppercase;letter-spacing:1.3px;font-size:13px}
+.nota{color:var(--gris);font-size:14px}
+button{font:inherit}
+
+/* Cabecera negra, como el círculo de su Instagram */
+header{background:var(--negro);color:var(--blanco);padding:26px max(16px,4vw) 22px}
+.titulo{display:grid;gap:6px}
+.titulo .mayus{color:#bdb6ad}
+.titulo .logo{width:min(340px,70vw);color:var(--blanco)}
+.titulo .logo svg{display:block;width:100%;height:auto}
+
+nav{background:var(--blanco);display:flex;gap:4px;padding:0 max(16px,4vw);flex-wrap:wrap;border-bottom:1px solid var(--raya)}
+nav button{all:unset;cursor:pointer;padding:15px 14px 12px;text-transform:uppercase;letter-spacing:1.3px;font-size:13px;color:var(--gris);border-bottom:2px solid transparent}
+nav button[aria-selected=true]{color:var(--negro);border-bottom-color:var(--negro)}
+nav button:focus-visible,.chip:focus-visible,.ver button:focus-visible,.boton:focus-visible,.mini:focus-visible,.item-pais:focus-visible,.fila:focus-visible,.tarjeta:focus-visible{outline:2px solid var(--negro);outline-offset:2px}
+
+.estado-datos{background:var(--blanco);border-bottom:1px solid var(--raya);padding:7px max(16px,4vw);font-size:14px;color:var(--gris);display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center}
+.estado-datos b{color:var(--negro)}
+/* Solo para mirar (en el ordenador de quien lo preparó): se dice arriba, y lo que apunta sale apagado */
+.estado-datos .solo-mirar-cab{border:2px solid var(--negro);background:var(--blanco);color:var(--negro);padding:2px 10px}
+.estado-datos .fallo-mirar{border:2px dashed var(--negro);color:var(--negro);padding:2px 10px}
+body.mirar .solo-mirar{opacity:.45;cursor:not-allowed}
+body.mirar button.solo-mirar::after{content:' · solo para mirar';font-weight:400;font-size:.85em}
+.avisos-datos{border:3px double var(--negro);background:var(--blanco);padding:10px 14px;margin:0 0 14px;font-size:15px}
+.avisos-datos ul{margin:6px 0 0;padding-left:20px}
+
+main{padding:22px max(16px,4vw) 48px}
+
+/* Abrir los datos */
+.abrir{background:var(--blanco);border:1px solid var(--raya);max-width:720px;padding:26px 28px}
+.abrir h2{margin:0 0 8px;font-size:28px;text-transform:uppercase;line-height:1.15}
+.abrir ol{margin:8px 0 16px;padding-left:22px}
+.abrir .error{border:2px solid var(--negro);padding:10px 14px;margin:14px 0 0;font-weight:600}
+
+/* Las cuatro tarjetas de arriba */
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.tarjeta{all:unset;box-sizing:border-box;background:var(--blanco);padding:14px 16px;cursor:pointer}
+.tarjeta .n{font-size:36px;line-height:1.1;display:flex;align-items:center;gap:10px}
+.tarjeta .t{text-transform:uppercase;letter-spacing:1.3px;font-size:12px;color:var(--gris)}
+.tarjeta.cli{border:2px solid var(--negro);background:var(--negro);color:var(--blanco)}
+.tarjeta.cli .t{color:#cfc8bf}
+.tarjeta.enc{border:2px dashed var(--arena-raya)}
+.tarjeta.mej{border:5px double var(--oliva);background:var(--oliva-claro)}
+.tarjeta.pai{border:1px solid var(--raya)}
+
+.rotulo{text-transform:uppercase;letter-spacing:1.3px;font-size:12px;color:var(--gris);margin-top:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.chip{all:unset;cursor:pointer;padding:6px 14px;background:var(--blanco);border:1px solid var(--raya);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--negro);color:var(--blanco);border-color:var(--negro);font-weight:600}
+.buscado{background:var(--blanco);border:1px solid var(--raya);padding:10px 14px;font-size:14px;margin-bottom:6px}
+.sin-buscar{background:var(--burdeos);color:var(--blanco);padding:14px 18px;margin-bottom:10px;font-size:15px}
+.alarma{border:4px double var(--negro);background:var(--blanco);padding:12px 16px;margin:0 0 12px;font-size:15px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+/* Ver el mapa / Ver el listado por países */
+.ver{display:flex;margin:0 0 14px;flex-wrap:wrap}
+.ver button{all:unset;cursor:pointer;padding:12px 22px;border:1.5px solid var(--negro);font-size:13px;text-transform:uppercase;letter-spacing:1.3px;background:var(--blanco)}
+.ver button+button{border-left:0}
+.ver button[aria-pressed=true]{background:var(--negro);color:var(--blanco);font-weight:600}
+
+/* El mapa */
+#mapa{height:540px;border:1px solid var(--raya);background:var(--crema)}
+#mapa .leaflet-tile-pane{filter:grayscale(1) sepia(.18) contrast(.92) brightness(1.04)}
+.leyenda{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 0;font-size:15px}
+.leyenda span{display:inline-flex;align-items:center;gap:8px}
+
+/* El Little Bird: grande en negro (punto de venta), pequeño en blanco (candidata), con estrella (las mejores),
+   con el triángulo «!» (lleva más de un año sin comprar) */
+.ic{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;position:relative;vertical-align:middle;flex:none}
+.ic svg{fill:currentColor;display:block}
+.ic.cli{background:var(--negro);color:var(--blanco);border:2px solid var(--blanco)}
+.ic.enc,.ic.mej{background:var(--blanco);color:var(--negro);border:1.5px solid var(--negro)}
+.ic .estrella{position:absolute;top:-30%;right:-30%;width:62%;height:62%;fill:#c9a227;stroke:var(--negro);stroke-width:1.2;stroke-linejoin:round}
+.ic .aviso{position:absolute;top:-40%;right:-42%;width:78%;height:78%;overflow:visible}
+.ic.dor{margin-right:9px}
+/* En las listas, todos los Little Bird dejan el mismo hueco (el del triángulo), para que los nombres queden alineados */
+.item-pais .ic{margin-right:9px}
+.elegir-pin{display:grid;gap:2px;font:14px/1.4 var(--letra)}
+.elegir-pin > b{font-size:14px;margin-bottom:4px}
+.pin .ic{box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.leaflet-marker-icon.pin{background:none;border:0}
+.leaflet-tooltip{font:14px/1.4 var(--letra);color:var(--negro);border:1px solid var(--negro);border-radius:0;padding:7px 10px;width:max-content;max-width:300px;white-space:normal;opacity:1!important}
+.leaflet-tooltip b{font-size:15px}
+.leaflet-tooltip .marcas{color:var(--gris)}
+.leaflet-tooltip .marcas b{font-size:inherit;color:var(--negro)}
+
+/* Listado por países */
+.pais{background:var(--blanco);border:1px solid var(--raya);margin-bottom:8px}
+.pais summary{cursor:pointer;padding:12px 16px;font-size:15px}
+.pais summary::marker{content:'▸  '}
+.pais[open] summary::marker{content:'▾  '}
+.pais-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:4px 16px 14px}
+.pais-cols h4{margin:4px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:1.3px}
+.item-pais{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px}
+.item-pais:hover b{text-decoration:underline}
+
+/* La lista de tiendas */
+.lista{display:grid;gap:8px}
+.fila{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--blanco);border:1px solid var(--raya);padding:12px 14px;cursor:pointer;position:relative}
+.fila:hover{border-color:var(--negro)}
+/* El punto de venta más cercano: una línea pequeña que sale al pasar el puntero (encima de la fila de abajo, sin mover nada) */
+.fila .cercano{display:none;position:absolute;left:72px;top:calc(100% - 6px);z-index:5;max-width:calc(100% - 86px);background:var(--blanco);border:1px solid var(--raya);padding:2px 8px;font-size:13px;color:var(--gris);pointer-events:none;overflow-wrap:anywhere}
+@media (hover:hover){.fila:hover .cercano{display:block}}
+.fila:focus-visible .cercano{display:block}
+.dato .cercano{color:var(--gris);font-size:13px}
+.fila .que{text-align:center}
+.fila.cli{border-left:6px solid var(--negro)}
+.fila.enc{border-left:6px dashed var(--arena-raya)}
+.fila.mej{border-left:9px double var(--oliva)}
+.fila .nom{font-size:19px}
+.fila .dat{color:var(--gris);font-size:14px}
+.fila .der{text-align:right;font-size:13px;color:var(--gris)}
+.pildora{display:inline-block;padding:1px 9px;font-size:12px;background:var(--crema);margin:3px 3px 0 0;font-family:var(--letra)}
+.pildora.pg{background:var(--negro);color:var(--blanco)}
+.pildora.cerr{background:var(--blanco);border:1px solid var(--negro)}
+.pildora.aviso{background:var(--blanco);border:1px dashed var(--negro)}  /* un aviso, no una tienda apartada: borde a rayas */
+.pie-lista{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* La ficha */
+.ficha{background:var(--blanco);border:1px solid var(--raya);max-width:1000px}
+.ficha .arriba{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.ficha .foto{background:var(--crema);min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--gris);font-size:13px;text-align:center;padding:16px}
+.ficha .cuerpo{padding:24px 26px}
+/* Las fotos de la tienda: la caja tiene su tamaño desde el principio, así la ficha no salta al cargarlas */
+.ficha .foto.con-fotos{justify-content:flex-start;align-items:stretch;gap:8px;padding:12px;color:var(--negro);text-align:left}
+.marco{position:relative;background:var(--crema);overflow:hidden;display:block}
+.marco.grande{width:100%;aspect-ratio:4/3}
+.marco img{width:100%;height:100%;object-fit:cover;display:block}
+.marco img:not([src]){visibility:hidden}
+.marco .cargando{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;font-size:12px;color:var(--gris);text-align:center}
+.pie-foto{font-size:12px;color:var(--gris)}
+.peques{display:flex;gap:6px;flex-wrap:wrap}
+.marco.peque{width:64px;height:48px;padding:0;border:2px solid transparent;cursor:pointer;font:inherit}
+.marco.peque.activa{border:3px solid var(--negro)}
+.ig-nota{margin:6px 0 0}
+.ficha h2{font-size:30px;margin:0;text-transform:uppercase;line-height:1.15;overflow-wrap:anywhere}
+/* «⚠️ No sale en la web de Pedro García como punto de venta»: el signo y el texto, en negro (se entiende sin color) */
+.ficha .no-sale{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--negro)}
+.leaflet-tooltip .no-sale{font-weight:600}
+.tipo{display:inline-flex;align-items:center;gap:8px;margin:10px 0 12px;padding:4px 12px;font-size:13px;text-transform:uppercase;letter-spacing:1.1px}
+.tipo.cli{border:2px solid var(--negro)}
+.tipo.enc{border:2px dashed var(--arena-raya)}
+.tipo.mej{border:5px double var(--oliva);background:var(--oliva-claro)}
+.dato{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;margin:8px 0}
+.dato a{color:inherit}
+.ficha .abajo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;padding:0 26px 24px}
+.caja{border:1px solid var(--raya);padding:14px 16px}
+.caja h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:1.3px;font-weight:600}
+.caja.ancha{grid-column:1/-1}
+.caja.vida{border:2px solid var(--oliva);background:var(--oliva-claro)}
+.caja.alarma{display:block;margin:0}
+.botones{display:flex;gap:8px;flex-wrap:wrap;padding:0 26px 26px}
+.boton{all:unset;cursor:pointer;padding:12px 20px;background:var(--negro);color:var(--blanco);text-transform:uppercase;letter-spacing:1.3px;font-size:13px;display:inline-block}
+.boton.claro{background:var(--blanco);color:var(--negro);border:1px solid var(--negro)}
+.boton[disabled]{opacity:.5;cursor:default}
+.mini{all:unset;cursor:pointer;padding:5px 12px;border:1px solid var(--negro);font-size:13px;background:var(--blanco)}
+.mini.negro{background:var(--negro);color:var(--blanco)}
+.vacia{background:var(--blanco);border:1px solid var(--raya);padding:22px 26px;max-width:720px}
+
+/* ═══ Fase 2: lo que se escribe desde el cuadro ═══ */
+/* Quién apunta y el aviso de lo guardado */
+.estado-datos .quien{margin-left:auto;display:inline-flex;gap:6px;align-items:center;color:var(--negro)}
+.estado-datos select,.estado-datos .quien select{font:inherit;padding:4px 8px;border:1px solid var(--negro);background:#fff}
+.estado-datos .quien.falta select{border:3px double var(--negro)}
+.apunte{position:sticky;top:0;z-index:1000;background:var(--negro);color:var(--blanco);padding:9px max(16px,4vw);font-size:15px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.apunte.mal{background:var(--blanco);color:var(--negro);border:4px double var(--negro)}
+.apunte .mini{border-color:currentColor;background:transparent;color:inherit}
+.mini:disabled,.boton:disabled{opacity:.5;cursor:default}
+.sim{display:inline-block;vertical-align:-2px;flex:none}
+/* Abrir un cliente: el camino de pasos, el próximo paso y los contactos */
+.caja.seguir{border:2px solid var(--negro)}
+.caja.seguir h3.grande{font-size:14px}
+.camino{display:flex;margin:6px 0 14px;flex-wrap:wrap}
+.camino .et{flex:1 1 110px;text-align:center;font-size:13px;padding:8px 4px 6px;border-top:4px solid var(--raya);color:var(--gris)}
+.camino .et .pt{display:flex;justify-content:center;margin-bottom:4px}
+.camino .et.hecho{border-top-color:var(--negro);color:var(--negro)}
+.camino .et.ahora{border-top:6px solid var(--negro);color:var(--negro);font-weight:600;background:var(--crema)}
+.estado{display:inline-block;padding:1px 9px;font-size:13px;border:1px solid var(--negro);background:var(--blanco);white-space:nowrap}
+.estado.no{border-style:dashed;color:var(--gris)}
+.estado.abi{background:var(--negro);color:var(--blanco)}
+.contacto{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--raya)}
+.contacto .cuando b{display:block;font-size:15px}
+.contacto .cuando{font-size:14px;color:var(--gris)}
+.contacto p{margin:3px 0;overflow-wrap:anywhere}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--gris);margin-right:4px}
+.proximo{border:2px solid var(--negro);padding:10px 14px;margin:4px 0 14px}
+.proximo.tarde{border:5px double var(--negro)}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));background:var(--fondo);padding:14px;margin-top:12px;border:1px solid var(--negro)}
+.form label{display:grid;gap:4px;font-size:12px;text-transform:uppercase;letter-spacing:1.1px;color:var(--gris)}
+.form .ancho{grid-column:1/-1}
+.form input,.form select,.form textarea{font:15px/1.4 var(--letra);padding:8px 10px;border:1px solid var(--arena);background:#fff;color:var(--negro);width:100%;min-width:0;box-sizing:border-box}
+.form label{min-width:0}
+.form textarea{min-height:60px;resize:vertical}
+.form label.ck{display:inline-flex;gap:5px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--negro)}
+.error{font-weight:600}
+.error:not(:empty)::before{content:'⚠ '}
+/* Notas, por qué dejó de comprar, volver a mirar y el pedido de Instagram */
+.notas .una{border-top:1px solid var(--raya);padding:6px 0;display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
+.notas .una>*{min-width:0;overflow-wrap:anywhere}
+.notas .una>button{flex:none}
+a.en-maps{display:inline-block;padding:8px 0;min-height:24px}
+.notas .una:first-of-type{border-top:0}
+.notas textarea,.porque textarea{width:100%;font:15px/1.4 var(--letra);padding:8px 10px;border:1px solid var(--arena);min-height:60px;margin:6px 0}
+.porque{margin-top:10px;border-top:1px solid var(--raya);padding-top:10px}
+.caja.mirada{border:1px solid var(--negro)}
+.caja.mirada .pend{border:2px solid var(--negro);padding:8px 12px;margin:10px 0 0}
+.caja.mirada .cambios{margin-top:8px;border-top:1px solid var(--raya);padding-top:8px}
+.caja.mirada .cambios p{margin:3px 0}
+.ig-pedido{margin:0 26px 20px;padding:12px 14px;border:2px solid var(--negro);background:var(--crema)}
+.caja.vieja{border:4px double var(--negro);background:var(--blanco)}
+/* Agentes */
+.cabecera-agentes{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.agentes{display:grid;gap:14px;max-width:1100px}
+.agente{background:var(--blanco);border:1px solid var(--raya);padding:18px 20px}
+.agente.de-verdad{border:2px solid var(--negro)}
+.agente h2{margin:0;font-size:26px}
+.agente .zona{color:var(--gris);font-size:14px}
+.cuentas{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0 14px}
+.cuenta{border:1px solid var(--raya);padding:8px 10px;font-size:13px}
+.cuenta b{display:block;font-size:26px;font-family:var(--serif);font-weight:400}
+.toca{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 4px;border-top:1px solid var(--raya);cursor:pointer;font-size:15px}
+.toca:hover,.toca:focus-visible{background:var(--fondo)}
+.toca:focus-visible{outline:2px solid var(--negro)}
+.aviso-baja{border:3px double var(--negro);padding:10px 14px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.paises-check{display:grid;gap:6px}
+.paises-check details{border:1px solid var(--raya);background:#fff;padding:6px 10px}
+.paises-check summary{cursor:pointer;font-size:13px;text-transform:uppercase;letter-spacing:1.1px}
+.paises-check .grupo{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:6px 0 2px}
+/* El informe del trabajo hecho */
+.informe h1{font-family:var(--serif);font-weight:400;font-size:26px;margin:6px 0}
+.informe .resumen{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 14px}
+/* El listado de clientes del CRM */
+.lst-pasos{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+.lst-pasos .caja h3 .num{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border:1.5px solid var(--negro);border-radius:50%;margin-right:8px;font-size:12px;letter-spacing:0}
+.lst-zona{border:2px dashed var(--negro);padding:16px;text-align:center;margin:8px 0}
+.lst-zona input{font:inherit;margin-top:8px;max-width:100%}
+.lst-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0}
+.lst-cols label{display:grid;gap:4px;font-size:12px;text-transform:uppercase;letter-spacing:1.1px;color:var(--gris)}
+.lst-cols select{font:15px var(--letra);padding:6px 8px;border:1px solid var(--negro);background:#fff;color:var(--negro);text-transform:none;letter-spacing:0}
+.lst-grupo{border-top:1px solid var(--raya);padding:10px 0}
+.lst-grupo:first-child{border-top:0}
+.lst-grupo p{margin:3px 0 3px 30px}
+/* Cómo buscamos */
+.bloque-b{border-top:1px solid var(--raya);margin-top:20px;padding-top:16px;max-width:880px}
+.bloque-b h3{margin:0 0 6px;font-size:18px;font-weight:600}
+.bloque-b p{margin:4px 0}
+.nivel{display:inline-flex;gap:8px;align-items:center;margin:8px 0;font-weight:600}
+.nivel input{width:90px;font-size:18px;padding:6px 8px;border:2px solid var(--negro)}
+.mr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr) 96px 86px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--raya)}
+.mr.cab{font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:1px}
+.mr.apagada{opacity:.6}
+.mr .est{font-size:14px}
+.mr button,.te button{all:unset;cursor:pointer;padding:6px 12px;border:1px solid var(--negro);font-size:13px;background:var(--blanco);text-align:center}
+.mr button:focus-visible,.te button:focus-visible{outline:2px solid var(--negro);outline-offset:2px}
+.te{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) 110px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--raya)}
+.te .est{font-weight:700}
+.mejores{margin:2px 0 8px;border-bottom:1px solid var(--raya);padding:4px 0 8px}
+.mejores summary{cursor:pointer;font-weight:600;padding:4px 0}
+.mejores ol{margin:4px 0 8px;padding-left:26px;max-height:320px;overflow:auto}
+.mejores li{padding:2px 0;overflow-wrap:anywhere}
+.fu{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.6fr) minmax(0,2fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--raya);font-size:14px}
+.fu.cab{font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:1px}
+.fu span{overflow-wrap:anywhere}
+.fu .cero{font-weight:700}
+.anadir{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.anadir input{padding:10px;border:1px solid var(--negro);font-size:14px;min-width:200px}
+.regla-n{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:15px}
+.regla-n input{width:64px;font-size:16px;padding:5px 7px;border:2px solid var(--negro)}
+.regla-n select{font-size:15px;padding:6px 8px;border:2px solid var(--negro);background:var(--blanco)}
+.ultimo{font-size:13px;color:var(--gris);margin:6px 0 0}
+#mapa-nueva{height:330px;border:1px solid var(--negro)}
+/* Pedírselo a Claude */
+.banda{color:var(--blanco);padding:34px 28px;text-align:center;margin-bottom:16px}
+.banda h2{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.15;text-transform:uppercase;font-weight:400}
+.banda p{margin:8px auto 0;max-width:560px;font-style:italic;font-family:var(--serif);opacity:.92}
+.banda.burdeos{background:var(--burdeos)} .banda.oliva{background:var(--oliva)}
+.chat{max-width:780px;margin:0 auto;display:grid;gap:10px}
+.burbuja{padding:12px 16px;max-width:85%}
+.burbuja.ella{background:var(--negro);color:var(--blanco);justify-self:end}
+.burbuja.claude{background:var(--blanco);border:1px solid var(--raya)}
+.burbuja .quien{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;opacity:.7;margin-bottom:3px}
+.pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:1000px;margin:0 auto 26px}
+.paso{background:var(--blanco);border:1px solid var(--raya);padding:16px}
+.paso .em{font-size:28px}
+.paso h3{font-size:20px;margin:4px 0;font-weight:400}
+.paso p{margin:0;color:var(--gris);font-size:14px}
+/* Instrucciones: seis pasos numerados (el número en un círculo, no solo color) */
+.instr{display:grid;gap:12px;max-width:820px}
+.instr .paso{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+.instr .paso .num{width:32px;height:32px;line-height:32px;text-align:center;border:2px solid var(--negro);border-radius:50%;font-weight:700}
+.instr .paso h3{margin:4px 0 4px;font-size:16px;font-weight:700}
+.instr .paso p,.instr .paso ol{margin:2px 0;color:var(--negro);font-size:15px}
+.instr .paso .nota{color:var(--gris);font-size:14px}
+.instr .dice{font-style:italic}
+.escritorio{display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--crema);padding:28px;max-width:1000px;margin:0 auto}
+.ic-escr{display:grid;justify-items:center;gap:8px;width:170px;text-align:center;font-size:13px}
+.circulo{width:96px;height:96px;border-radius:50%;background:var(--negro);border:1px solid #444;display:flex;align-items:center;justify-content:center}
+.circulo svg{width:74px;color:#fff}
+.pend-lista{margin:4px 0 0}
+.pend-lista button{all:unset;cursor:pointer;text-decoration:underline}
+
+/* Pantallas bajas (portátil de 720 de alto): la cabecera, más baja */
+@media (max-height:820px){header{padding:14px max(16px,4vw) 12px}.titulo .logo{width:min(250px,60vw)}.titulo{gap:3px}.tarjeta{padding:10px 14px}.tarjeta .n{font-size:30px}}
+@media (max-width:720px){.mr.cab{display:none}.pais-cols{grid-template-columns:1fr}main .ficha .arriba{grid-template-columns:1fr}#mapa{height:420px}.mr,.fu,.te,.toca,.contacto{grid-template-columns:1fr}.informe .resumen{grid-template-columns:1fr 1fr}}
+
+/* Los PDF: solo sale lo que se imprime, una ficha por hoja */
+/* La hoja A4 (210 × 297 mm) con su margen dentro (10 mm). Sirve para imprimir y para medirla antes. */
+#imprimir{display:none}
+#imprimir.midiendo{display:block;position:absolute;left:-10000px;top:0;visibility:hidden}
+.hoja{width:210mm;padding:10mm;box-sizing:border-box;background:#fff;break-after:page}
+.hoja:last-child{break-after:auto}
+.hoja .cab{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #000;padding-bottom:6px;margin-bottom:10px}
+.hoja .cab svg{width:150px}
+.hoja .ficha{border:none;max-width:none}
+.hoja .foto{min-height:170px}
+.hoja .marco.grande{max-height:70mm}
+/* Que quepa más en una hoja: las píldoras de marcas y las cajas, más pequeñas (EL ROPERO 1961 lleva 64 marcas) */
+.hoja .pildora{font-size:10px;padding:0 6px;margin:2px 2px 0 0}
+.hoja .caja{padding:9px 12px}
+.hoja .botones,.hoja .no-pdf{display:none!important}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  header,nav,.estado-datos,.apunte,main{display:none!important}
+  #imprimir{display:block}
+  .ic,.pildora.pg,.tipo,.caja,.ficha .foto{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

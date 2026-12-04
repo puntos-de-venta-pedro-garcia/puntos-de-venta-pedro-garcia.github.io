@@ -1,0 +1,16 @@
+{
+  "name": "Puntos de venta Pedro García",
+  "short_name": "Puntos de venta",
+  "description": "El cuadro de los puntos de venta de Pedro García. Los datos están en la carpeta de Google Drive, nunca en la web.",
+  "lang": "es",
+  "start_url": "./cuadro.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f4ef",
+  "theme_color": "#0d0d0d",
+  "icons": [
+    { "src": "programa/iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "programa/iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "programa/iconos/icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

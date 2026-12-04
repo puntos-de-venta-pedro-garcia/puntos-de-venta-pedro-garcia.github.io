@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Solo se carga el programa de esta misma carpeta o web; de fuera, solo el fondo del mapa. Nada se manda a ninguna otra web. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://server.arcgisonline.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>Puntos de venta Pedro García en el mundo</title>
+<link rel="icon" href="programa/iconos/icono.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="apple-touch-icon" href="programa/iconos/icono-192.png">
+<link rel="stylesheet" href="programa/leaflet/leaflet.css?v=7932d213dd6e">
+<link rel="stylesheet" href="programa/cuadro.css?v=7932d213dd6e">
+</head>
+<body>
+<header>
+  <div class="titulo">
+    <div class="mayus">Puntos de venta</div>
+    <div class="logo" id="logo"></div>
+    <div class="mayus">en el mundo</div>
+  </div>
+</header>
+<nav role="tablist" id="pestanas" hidden>
+  <button role="tab" data-v="mapa" aria-selected="true">Mapa</button>
+  <button role="tab" data-v="lista" aria-selected="false">Tiendas</button>
+  <button role="tab" data-v="ficha" aria-selected="false">Ficha</button>
+  <button role="tab" data-v="agentes" aria-selected="false">Agentes</button>
+  <button role="tab" data-v="listado" aria-selected="false">Listado de clientes</button>
+  <button role="tab" data-v="buscar" aria-selected="false">Cómo buscamos</button>
+  <button role="tab" data-v="claude" aria-selected="false">Pedírselo a Claude</button>
+  <button role="tab" data-v="instr" aria-selected="false">Instrucciones</button>
+</nav>
+<div class="estado-datos" id="estado-datos" hidden></div>
+<div class="apunte" id="apunte" role="status" aria-live="polite" hidden></div>
+<main>
+  <section id="v-abrir">
+    <div class="abrir">
+      <h2 class="serif">Abrir los datos</h2>
+      <div id="abrir-texto"></div>
+      <button class="boton" id="abrir-datos">Abrir los datos</button>
+      <div class="error" id="abrir-error" role="alert" hidden></div>
+    </div>
+  </section>
+
+  <div class="avisos-datos" id="avisos-datos" hidden></div>
+  <section class="tarjetas" id="tarjetas" hidden></section>
+
+  <section id="v-mapa" hidden>
+    <div class="ver" id="ver"><button data-ver="mapa" aria-pressed="true">🗺 Ver el mapa</button><button data-ver="paises" aria-pressed="false">☰ Ver el listado por países</button></div>
+    <div class="buscado" id="buscado"></div>
+    <div class="rotulo">Zona</div>
+    <div class="chips" id="zonas-mapa"></div>
+    <div class="rotulo">País</div>
+    <div class="chips" id="paises-mapa"></div>
+    <div class="alarma" id="alarma-mapa" hidden></div>
+    <div class="sin-buscar" id="sin-buscar" hidden></div>
+    <div id="por-paises" hidden></div>
+    <div id="ver-mapa">
+      <div id="mapa" role="region" aria-label="Mapa de los puntos de venta y las candidatas"></div>
+      <div class="leyenda" id="leyenda"></div>
+      <p class="nota">Pon el puntero encima de un Little Bird para ver qué tienda es; tócalo para abrir su ficha. Para acercar el mapa: los botones + y −, o un clic en el mapa y luego la rueda del ratón.</p>
+    </div>
+    <button class="boton claro" data-nueva="1">＋ Meter una tienda a mano</button>
+  </section>
+
+  <section id="v-lista" hidden>
+    <div class="rotulo">Zona</div>
+    <div class="chips" id="zonas-lista"></div>
+    <div class="rotulo">País</div>
+    <div class="chips" id="paises-lista"></div>
+    <div class="rotulo">Qué son</div>
+    <div class="chips" id="tipos"></div>
+    <div class="rotulo">Agente</div>
+    <div class="chips" id="agentes-lista"></div>
+    <div class="rotulo">Ordenar</div>
+    <div class="chips" id="orden"></div>
+    <div class="alarma" id="alarma-lista" hidden></div>
+    <div class="lista" id="lista"></div>
+    <div class="pie-lista"><button class="boton" id="pdf-lista">🖨️ Sacar el PDF de estas tiendas</button> <button class="boton claro" data-nueva="1">＋ Meter una tienda a mano</button> <button class="boton claro" id="mirar-lista">🔄 Volver a mirar estas tiendas</button></div>
+    <div id="mirar-nota"></div>
+  </section>
+
+  <section id="v-ficha" hidden><div id="ficha"></div></section>
+
+  <section id="v-nueva" hidden>
+    <div class="ficha" style="padding:22px 26px">
+      <h2 class="serif">Meter una tienda a mano</h2>
+      <p class="nota" style="margin-top:6px">Si sabéis de una tienda (un punto de venta o una candidata), se mete aquí. Luego Claude mira su Google Maps y su Instagram y completa lo que falte.</p>
+      <div class="form" id="form-nueva"></div>
+    </div>
+  </section>
+
+  <section id="v-agentes" hidden>
+    <div class="buscado">Cada agente de Pedro García lleva sus países. Las candidatas que encuentra Claude le salen a él para que las contacte. Aquí se ve <b>cómo va cada uno</b> y <b>lo que le toca</b>, por fecha.</div>
+    <div class="cabecera-agentes" id="agentes-cab"></div>
+    <div class="agentes" id="agentes"></div>
+  </section>
+
+  <section id="v-listado" hidden>
+    <div class="ficha" style="padding:22px 26px">
+      <h2 class="serif">Poner al día los clientes</h2>
+      <p style="margin:6px 0 0;max-width:780px">Cada temporada, pedid al CRM de Pedro García el <b>listado de clientes, activos e inactivos</b>. Del listado solo se cogen dos cosas: <b>si está activo o no</b> y <b>cuánto tiempo lleva sin comprar</b>. Nada más.</p>
+      <div id="listado"></div>
+    </div>
+  </section>
+
+  <section id="v-buscar" hidden>
+    <div class="ficha" style="padding:22px 26px">
+      <h2 class="serif">Cómo buscamos tiendas</h2>
+      <p style="margin:6px 0 0;max-width:780px">Claude busca con estas reglas. Las cambiáis aquí y la próxima búsqueda ya va con ellas.</p>
+      <div id="buscar"></div>
+    </div>
+  </section>
+
+  <section id="v-claude" hidden>
+    <div class="buscado" id="pend-mirar" style="max-width:780px;margin:0 auto 16px"></div>
+    <div class="banda burdeos"><h2 class="serif">Se lo pides a Claude<br>con tus palabras</h2><p>Candela, Claudia y Zahara: cada una entra con su cuenta. Claude ya sabe cómo trabaja Pedro García.</p></div>
+    <div class="chat">
+      <div class="burbuja ella"><div class="quien">Candela</div>Búscame tiendas como las nuestras en Múnich.</div>
+      <div class="burbuja claude"><div class="quien">Claude</div>He mirado los puntos de venta de 6 marcas parecidas, Instagram y Shopenauer. He encontrado <b>4 tiendas</b>; 3 siguen abiertas según Google Maps. Están en el mapa con el Little Bird pequeño, y la mejor, con su estrella.</div>
+      <div class="burbuja ella"><div class="quien">Claudia</div>Hazme el PDF de las mejores de Francia.</div>
+      <div class="burbuja claude"><div class="quien">Claude</div>Hecho: <b>5 fichas</b> con foto, marcas y dirección, en «PDF · Francia · las mejores».</div>
+      <div class="burbuja ella"><div class="quien">Candela</div>¿Siguen abiertas las de Italia?</div>
+      <div class="burbuja claude"><div class="quien">Claude</div>He abierto su ficha de Google Maps. 7 abiertas y 1 con dudas (última reseña de hace 14 meses): está en «Para comprobar por teléfono».</div>
+      <div class="burbuja ella"><div class="quien">Zahara</div>Ahora quiero Japón y Corea.</div>
+      <div class="burbuja claude"><div class="quien">Claude</div>Asia estaba preparada y sin buscar. Empiezo por Tokio y Seúl con las mismas 4 maneras; os aviso cuando estén en el mapa.</div>
+      <div class="burbuja ella"><div class="quien">Candela</div>¿Cómo va la tienda de Miami?</div>
+      <div class="burbuja claude"><div class="quien">Claude</div>La lleva su agente de Estados Unidos. Llamó el 03/12: la dueña quiere ver la colección en enero. Tienen cita el 12/01. Está en su ficha.</div>
+      <div class="burbuja ella"><div class="quien">Candela</div>Vuelve a mirar las tiendas de Alemania.</div>
+      <div class="burbuja claude"><div class="quien">Claude</div>Miradas 2. Hamburgo sigue igual. Düsseldorf sigue abierta, lleva una marca nueva (Maliparmi) y ya no lleva Premiata. Lo tenéis en cada ficha, con la fecha.</div>
+      <div class="burbuja ella"><div class="quien">Zahara</div>Te paso el listado de clientes que nos ha mandado el CRM.</div>
+      <div class="burbuja claude"><div class="quien">Claude</div>Metido. De Italia, <b>3 inactivos</b>: uno lleva 1 año sin comprar, otro 2 años y otro 3 años. Ya salen en el mapa con el triángulo «!». Los otros 23 siguen activos.</div>
+      <div class="burbuja ella"><div class="quien">Claudia</div>Da de alta un agente nuevo para Italia.</div>
+      <div class="burbuja claude"><div class="quien">Claude</div>Dime su nombre y su correo. Las candidatas de Italia pasan a él, con todo lo apuntado, y le preparo su acceso: solo verá Italia.</div>
+      <div class="burbuja ella"><div class="quien">Zahara</div>Mete a mano una tienda en Oporto, en la Rua de Santa Catarina. Vende Chie Mihara y AGL.</div>
+      <div class="burbuja claude"><div class="quien">Claude</div>Metida como candidata, en su sitio del mapa. Le toca al agente de Portugal. Ahora miro su Google Maps para ver si sigue abierta.</div>
+      <div class="burbuja ella"><div class="quien">Candela</div>Apunta: el agente ha hablado con la tienda de Oporto; le gustan 4 modelos y va a verla el 11.</div>
+      <div class="burbuja claude"><div class="quien">Claude</div>Apuntado en su ficha con fecha de hoy. Pasa a «◑ Interesada» y el 11/12 te sale en «Lo que le toca».</div>
+    </div>
+    <div class="banda oliva" style="margin-top:28px"><h2 class="serif">Cómo busca Claude<br>cada tienda</h2></div>
+    <div class="pasos">
+      <div class="paso"><div class="em">🏷️</div><h3 class="serif">Las marcas</h3><p>Entra en la web de marcas parecidas a Pedro García y mira sus puntos de venta.</p></div>
+      <div class="paso"><div class="em">📸</div><h3 class="serif">Instagram</h3><p>Mira a quién siguen sus puntos de venta. Despacio: 6-8 tiendas al día.</p></div>
+      <div class="paso"><div class="em">🛍️</div><h3 class="serif">Shopenauer</h3><p>Busca las tiendas que llevan cada marca.</p></div>
+      <div class="paso"><div class="em">📍</div><h3 class="serif">Google Maps</h3><p>Abre la ficha y mira la fecha de la última reseña. Sin prueba de que siga abierta, no entra.</p></div>
+    </div>
+    <div class="banda oliva"><h2 class="serif">Los agentes</h2><p>Cada agente de Pedro García contacta las candidatas de sus países.</p></div>
+    <div class="pasos">
+      <div class="paso"><div class="em">🗺️</div><h3 class="serif">Su zona</h3><p>Cada agente entra con su acceso y solo ve sus países. Se dan de alta, se cambian y se dan de baja en «Agentes».</p></div>
+      <div class="paso"><div class="em">📝</div><h3 class="serif">Cada contacto</h3><p>Cuándo, cómo, qué ha dicho la tienda y cómo habéis quedado. En la ficha, o diciéndoselo a Claude.</p></div>
+      <div class="paso"><div class="em">📅</div><h3 class="serif">Lo que le toca</h3><p>Los próximos pasos por fecha. Si se pasa la fecha, lo avisa.</p></div>
+      <div class="paso"><div class="em">📄</div><h3 class="serif">El informe</h3><p>Todo el trabajo hecho para abrir el cliente, en PDF.</p></div>
+    </div>
+    <div class="banda burdeos"><h2 class="serif">Cómo lo tienen ellas</h2></div>
+    <div class="pasos">
+      <div class="paso"><div class="em">📁</div><h3 class="serif">Una carpeta</h3><p>El cuadro, las tiendas y las instrucciones para Claude, todo junto.</p></div>
+      <div class="paso"><div class="em">🌍</div><h3 class="serif">Todo el mundo</h3><p>Hoy Estados Unidos y Europa. Asia, Rusia, Latinoamérica, África, Oceanía y las islas, preparadas para cuando se pidan.</p></div>
+      <div class="paso"><div class="em">🔄</div><h3 class="serif">Compartida</h3><p>En Google Drive: lo que apunta una lo ven las demás.</p></div>
+      <div class="paso"><div class="em">👩‍💻</div><h3 class="serif">Cada una, su Claude</h3><p>Candela, Claudia y Zahara abren la carpeta con su cuenta, y Claude ya sabe cómo trabajar.</p></div>
+    </div>
+    <div class="escritorio">
+      <div class="ic-escr"><div class="circulo" id="circulo-escritorio"></div><span>Puntos de venta Pedro García</span></div>
+      <p class="nota" style="max-width:360px;margin:0">Así es su icono, en <b>Mac</b> y en <b>Windows</b>. Se abre desde el Dock (Mac) o desde el escritorio (Windows).</p>
+    </div>
+  </section>
+
+  <section id="v-instr" hidden>
+    <div class="ficha" style="padding:22px 26px">
+      <h2 class="serif">Instrucciones</h2>
+      <p style="margin:6px 0 14px">Para Candela, Claudia y Zahara. Lo justo para empezar; lo demás, se le pregunta a Claude.</p>
+      <div class="instr">
+        <div class="paso"><span class="num">1</span><div><h3>Abrir el cuadro</h3><p>Abre su icono negro <b>Puntos de venta Pedro García</b>: en el Mac, un clic en el Dock; en Windows, doble clic en el escritorio (o un clic en el menú Inicio).</p></div></div>
+        <div class="paso"><span class="num">2</span><div><h3>Entrar en Claude</h3><p>Abre la aplicación de Claude con <b>tu cuenta</b> y elige la carpeta <b>Puntos de venta Pedro García</b> (está en Google Drive). Desde ahí, Claude ya sabe cómo trabajamos.</p></div></div>
+        <div class="paso"><span class="num">3</span><div><h3>Conectar tu Google</h3><p>Dile a Claude: <span class="dice">«Ayúdame a conectar mi Google.»</span> Te va diciendo dónde pulsar, una cosa cada vez, según lo que veas en tu pantalla.</p><p class="nota">Sirve para que Claude guarde los PDF en Drive y lea los listados que os mandan.</p></div></div>
+        <div class="paso"><span class="num">4</span><div><h3>Conectar tu Instagram</h3><p>Abre <b>Chrome</b> y entra en instagram.com con <b>tu cuenta</b>. Después dile a Claude: <span class="dice">«Ayúdame a conectar Chrome.»</span></p><p class="nota">Claude solo mira: nunca escribe, ni da «me gusta», ni sigue a nadie. Va despacio, unas pocas tiendas al día, para que Instagram no se queje.</p></div></div>
+        <div class="paso"><span class="num">5</span><div><h3>Hablarle a Claude con tus palabras</h3><p class="dice">«Búscame tiendas como las nuestras en Múnich.»<br>«Te paso el listado de clientes del CRM.»<br>«Mira las pendientes.»<br>«Hazme el PDF de las mejores de Francia.»</p></div></div>
+        <div class="paso"><span class="num">6</span><div><h3>Si algo no va</h3><p>Díselo a Claude tal cual: <span class="dice">«no me sale el mapa»</span> o <span class="dice">«no me deja conectar Google»</span>. Te lo explica paso a paso.</p></div></div>
+      </div>
+      <p class="nota" style="margin-top:16px">Lo que Claude sabe de este cuadro (las reglas, cómo busca tiendas, cómo apunta) está en esta misma carpeta: <b>CLAUDE.md</b> y la carpeta <b>instrucciones</b>. No hace falta abrirlos.</p>
+    </div>
+  </section>
+</main>
+<div id="imprimir"></div>
+
+<script src="programa/leaflet/leaflet.js?v=7932d213dd6e"></script>
+<script src="programa/logica.js?v=7932d213dd6e"></script>
+<script src="programa/dibujos.js?v=7932d213dd6e"></script>
+<script src="programa/carpeta.js?v=7932d213dd6e"></script>
+<script src="programa/hoja.js?v=7932d213dd6e"></script>
+<script src="programa/pantalla.js?v=7932d213dd6e"></script>
+</body>
+</html>
