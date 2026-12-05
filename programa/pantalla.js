@@ -16,9 +16,11 @@
     crm: '📋 El listado de clientes del CRM', web_pg: '🌐 La web de Pedro García: su localizador de tiendas' };
   const NOMBRE_CAMPO = { tipo: 'qué es', nombre: 'el nombre', direccion: 'la dirección', ciudad: 'la ciudad', pais: 'el país', lat: 'el sitio en el mapa', lng: 'el sitio en el mapa',
     sitio_exacto: 'el sitio en el mapa', marcas: 'las marcas', instagram: 'el Instagram', telefono: 'el teléfono', correo: 'el correo', quien_manda: 'quién manda',
-    vende: 'qué vende', precio_zapato: 'el precio del zapato', precio_de_donde: 'de dónde sale el precio', categoria: 'la categoría', de_las_mejores: 'la estrella', sigue_abierta: 'si sigue abierta', de_donde: 'de dónde salió', que_es: 'qué es' };
+    vende: 'qué vende', precio_zapato: 'el precio del zapato', precio_de_donde: 'de dónde sale el precio', categoria: 'la categoría', de_las_mejores: 'la estrella', sigue_abierta: 'si sigue abierta', de_donde: 'de dónde salió', que_es: 'qué es', farfetch: 'si vende en Farfetch' };
+  // El filtro «Farfetch»: uno solo para el mapa, el listado por países y «Tiendas»
+  const FILTRO_FARFETCH = [['todas', 'Todas'], ['si', '🛍 Venden en Farfetch'], ['no', 'No venden en Farfetch']];
 
-  const est = { vista: 'mapa', ver: 'mapa', zonaMapa: 'mundo', paisMapa: 'Todos', zonaLista: 'mundo', paisLista: 'Todos', tipo: 'todas', agente: 'todos', orden: 'mej', ficha: null, volverA: 'lista' };
+  const est = { vista: 'mapa', ver: 'mapa', zonaMapa: 'mundo', paisMapa: 'Todos', zonaLista: 'mundo', paisLista: 'Todos', tipo: 'todas', agente: 'todos', orden: 'mej', ficha: null, volverA: 'lista', farfetch: 'todas' };
   let D = null;          // los datos ya juntados
   let leido = null;      // lo leído de la carpeta (la base y los cambios), para volver a juntar al apuntar algo
   let carpeta = null;    // la carpeta elegida
@@ -28,6 +30,7 @@
   // «Solo para mirar» es para abrirlo como archivo, desde la carpeta: desde la web nunca (allí no hay datos que leer)
   const PARA_MIRAR = !EN_LA_WEB && /[?&]mirar(&|=|$)/.test(location.search);
   let mirando = false;
+  let fotosEn = 'datos/fotos/', mirandoOtra = false;   // para mirar: de dónde salen las fotos (la carpeta del Drive, si los datos son de allí)
   let mapa = null, capa = null;
 
   // ── Fechas y números ──
@@ -85,7 +88,17 @@
   // ════════════════ Quién apunta y cómo se apunta un cambio ════════════════
   const GUARDA_PERSONA = 'puntos-de-venta-pedro-garcia:persona';
   // Solo los nombres que valen para una carpeta en Windows y en Mac (sin «:», sin espacio ni punto al final…)
-  const personas = () => (Array.isArray(D && D.ajustes.personas) ? D.ajustes.personas.filter(C_.nombreQueVale) : []);
+  /* Quien tiene la carpeta ahora, antes de pasarla, en ESTE Chrome: lo pone su icono «para apuntar», con «?dueno=Nombre» en la
+     dirección («?dueno=» lo quita). Se guarda en el Chrome y no en la carpeta: al pasar la carpeta, no viaja. */
+  const GUARDA_DUENO = 'puntos-de-venta-pedro-garcia:dueno';
+  const dueno = (() => {
+    try {
+      const q = new URLSearchParams(location.search);
+      if (q.has('dueno')) { const v = q.get('dueno').trim(); if (v) localStorage.setItem(GUARDA_DUENO, v); else localStorage.removeItem(GUARDA_DUENO); }
+      return localStorage.getItem(GUARDA_DUENO) || null;
+    } catch (e) { return null; }
+  })();
+  const personas = () => (D ? L_.quienesApuntan(D.ajustes, dueno, leido ? leido.cambios.map(a => a.persona) : []).filter(C_.nombreQueVale) : []);
   let persona = (() => { try { return localStorage.getItem(GUARDA_PERSONA) || ''; } catch (e) { return ''; } })();
   const quienSoy = () => (personas().includes(persona) ? persona : '');
   // La fecha y hora de ahora, con su zona horaria («2026-12-04T15:30:12.345+01:00»)
@@ -168,7 +181,7 @@
       if (e instanceof SinPersona || e instanceof SoloMirar) { avisar(e.message, true); return null; }
       // Lo que dice Chrome al no poder escribir viene en inglés y con palabras técnicas: se dice con una frase nuestra
       if (e instanceof NoEntra) avisar(`⚠ No se ha guardado: ${e.message.replace(/\.$/, '')}.`, true);
-      else avisar('⚠ No se ha guardado: no se ha podido escribir en la carpeta. Si Chrome pregunta por la carpeta, pulsa «Permitir»; si no, pulsa «↻ Volver a leer» y vuelve a probar.', true);
+      else avisar('⚠ No se ha guardado: no se ha podido escribir en la carpeta. Si Chrome pregunta por la carpeta, pulsa «Permitir»; si no, pulsa «' + VOLVER_A_LEER + '» y vuelve a probar.', true);
       return null;
     }
   }
@@ -179,27 +192,91 @@
   function repintar() { const y = window.scrollY; ir(est.vista, y); }
 
   // ════════════════ Abrir los datos ════════════════
+  // En Windows, Chrome pone «Permitir» a la izquierda y deja marcado «No permitir» (visto en un Windows de verdad el 05/12/2026).
+  // En el Mac no se ha visto: allí se dice solo por la palabra. Nunca por el color.
+  // («Windows» en userAgentData, «Win32» en navigator.platform; «macOS» o «MacIntel» no empiezan por «win». Si Chrome no dice nada, lo que diga el navegador.)
+  const PLATAFORMA = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  const EN_WINDOWS = PLATAFORMA ? /^win/i.test(PLATAFORMA) : /Windows NT/.test(navigator.userAgent || '');
+  // Qué botón pulsar cuando Chrome pregunta «¿Permitir que este sitio edite archivos?» (la primera vez); un solo texto para todos los sitios donde se dice.
+  // Con la carpeta ya recordada, Chrome pregunta otra cosa («Permitir en todas las visitas»): eso lo dicen SIN_PERMISO y textoAbrir
+  const PULSA_PERMITIR = EN_WINDOWS ? '«Permitir» (el botón de la izquierda), no «No permitir» (ese viene marcado)' : 'el botón que dice «Permitir», no el que dice «No permitir»';
+  // Dónde pone Drive para ordenador la carpeta en Windows (la letra G es la que pone Drive si está libre)
+  const RUTA_WINDOWS = 'G:\\Mi unidad\\Puntos de venta Pedro García';
+  // Si no se elige ninguna carpeta (se cierra la ventana de elegir o se pulsa «No permitir»: Chrome no dice cuál de las dos)
+  const noSeElige = (que, boton) => `${que} Vuelve a pulsar «${boton}» y, cuando Chrome pregunte «¿Permitir que este sitio edite archivos?», pulsa ${PULSA_PERMITIR}.`;
+  // Si con la carpeta recordada Chrome no da el permiso. Tras un «No permitir», puede que Chrome ya no vuelva a preguntar hasta cerrar el cuadro.
+  const SIN_PERMISO = 'Chrome no ha dejado abrir la carpeta. Vuelve a pulsar «Abrir los datos» y, cuando Chrome pregunte, pulsa «Permitir»'
+    + (EN_LA_WEB ? ' o «Permitir en todas las visitas»' : '') + ', no «No permitir». Si Chrome ya no pregunta nada, cierra el cuadro y vuelve a abrirlo.';
+  const LEYENDO = '⏳ Leyendo los datos de tu Drive… (puede tardar unos segundos)';
+  const LEYENDO_MUCHO = 'Lleva más de un minuto: cierra el cuadro y vuelve a abrirlo.';
+  const VOLVER_A_LEER = '↻ Volver a leer';
+  // Los nombres de los botones que cambian de carpeta, una sola vez: los avisos los nombran igual que el botón
+  const ELEGIR_OTRA = 'Elegir otra carpeta';
+  const USAR_OTRA = 'Usar otra carpeta';
+  const NO_SE_ABRE = 'No se ha abierto la carpeta.';
   function textoAbrir(recordada) {
     if (!C_.puede()) return '<p>Este cuadro se abre con <b>Google Chrome</b>. En otro navegador no puede leer la carpeta de los datos.</p>';
     // Abierto desde la web (o instalado como aplicación), Chrome deja dar el permiso para siempre
-    if (recordada && EN_LA_WEB) return `<p>Pulsa <b>Abrir los datos</b>. Si Chrome pregunta si dejas que el cuadro use la carpeta <b>«${esc(recordada.name)}»</b>, pulsa <b>Permitir en todas las visitas</b> (o <b>Permitir</b>, si no sale).</p>`
+    if (recordada && EN_LA_WEB) return `<p>Pulsa <b>Abrir los datos</b>. Si Chrome pregunta si dejas que el cuadro use la carpeta <b>«${esc(recordada.name)}»</b>, pulsa <b>Permitir en todas las visitas</b> (o <b>Permitir</b>, si no sale), no «No permitir».</p>`
       + '<p class="nota">Con «Permitir en todas las visitas», las próximas veces el cuadro se abre solo.</p>';
-    if (recordada) return `<p>Pulsa <b>Abrir los datos</b>. Si Chrome pregunta si dejas que el cuadro use la carpeta <b>«${esc(recordada.name)}»</b>, pulsa <b>Permitir</b>.</p>`
+    if (recordada) return `<p>Pulsa <b>Abrir los datos</b>. Si Chrome pregunta si dejas que el cuadro use la carpeta <b>«${esc(recordada.name)}»</b>, pulsa <b>Permitir</b>, no «No permitir».</p>`
       + '<p class="nota">Chrome lo pregunta cada vez que se abre el cuadro: es su manera de cuidar las carpetas del ordenador.</p>';
+    const permiso = `<li>Chrome pregunta «¿Permitir que este sitio edite archivos?»: pulsa ${PULSA_PERMITIR}.</li></ol>`;
+    const despues = '<p class="nota">Las siguientes veces el cuadro ya se acuerda de la carpeta.</p>';
+    // Desde la web, en Windows: la ventana de elegir se abre en «Documentos»; lo más fácil es pegar dónde está la carpeta
+    if (EN_LA_WEB && EN_WINDOWS) return '<p>La primera vez hay que decirle al cuadro dónde están sus datos:</p><ol>'
+      + `<li>Copia dónde está la carpeta: <span class="ruta"><code>${esc(RUTA_WINDOWS)}</code> <button class="boton claro" id="copiar-ruta">📋 Copiar la dirección de la carpeta</button></span></li>`
+      + '<li>Pulsa <b>Abrir los datos</b>.</li>'
+      + '<li>En la ventana que sale, abajo, haz clic en la caja <b>Carpeta:</b>, pega la dirección con <b>Ctrl+V</b> y pulsa <b>Seleccionar carpeta</b>.</li>'
+      + permiso
+      + '<p class="nota">Si en tu ordenador Google Drive tiene otra letra (mírala en el Explorador de archivos: sale como «Google Drive (H:)», por ejemplo), cambia la G por la tuya antes de pulsar «Seleccionar carpeta». '
+      + 'Si no funciona, búscala a mano: a la izquierda, <b>Google Drive</b> → <b>Mi unidad</b> → <b>Puntos de venta Pedro García</b>.</p>'
+      + despues;
     return '<p>La primera vez hay que decirle al cuadro dónde están sus datos:</p><ol>'
       + '<li>Pulsa <b>Abrir los datos</b>.</li>'
-      + '<li>Elige la carpeta <b>Puntos de venta Pedro García</b> ' + (EN_LA_WEB ? '(en Google Drive, dentro de «Mi unidad»)' : '(la misma donde está este cuadro)')
+      + '<li>Elige la carpeta <b>Puntos de venta Pedro García</b> ' + (EN_LA_WEB ? '(a la izquierda, <b>Google Drive</b> → <b>Mi unidad</b>)' : '(la misma donde está este cuadro)')
       + ' y pulsa <b>Seleccionar</b> (en Windows, <b>Seleccionar carpeta</b>).</li>'
-      + '<li>Chrome pregunta si dejas que el cuadro la use: pulsa <b>Permitir</b>.</li></ol>'
-      + '<p class="nota">Las siguientes veces el cuadro ya se acuerda de la carpeta.</p>';
+      + permiso + despues;
   }
-  function errorAbrir(t) { const e = $('#abrir-error'); e.hidden = !t; e.innerHTML = t ? '⚠ ' + esc(t) : ''; }
+  function errorAbrir(t) { const e = $('#abrir-error'); e.hidden = !t; e.textContent = t || ''; }   // el «⚠» lo pone la hoja de estilos
+  async function copiarRuta(b) {
+    errorAbrir('');
+    try { await navigator.clipboard.writeText(RUTA_WINDOWS); b.textContent = '✔ Copiada'; } catch (e) {
+      errorAbrir('No se ha podido copiar la dirección: selecciónala con el ratón y pulsa Ctrl+C.');
+    }
+  }
+  /* Mientras se lee la carpeta (en Drive puede tardar unos segundos): se dice, y los botones no se pueden volver a pulsar.
+     Si ya se está leyendo, otra lectura no empieza (devuelve null). Si Drive tarda mucho, se dice qué hacer. */
+  let leyendoYa = false;
+  async function leyendo(fn) {
+    if (leyendoYa) return null;
+    leyendoYa = true;
+    const el = $('#abrir-leyendo');
+    const pon = si => {
+      el.hidden = !si;
+      el.textContent = LEYENDO;
+      ['#abrir-datos', '#otra-carpeta', '#releer', '#cambiar-carpeta'].forEach(x => { const b = $(x); if (b) b.disabled = si; });
+      const v = $('#releer'); if (v) v.textContent = si ? '⏳ Leyendo…' : VOLVER_A_LEER;
+    };
+    pon(true);
+    // Si el cuadro ya está abierto (al volver a leer o cambiar de carpeta), lo de «Leyendo» no se ve: se dice arriba
+    let avisado = false;
+    const mucho = setTimeout(() => { if ($('#v-abrir').hidden) { avisar('⚠ ' + LEYENDO_MUCHO, true); avisado = true; } else el.textContent = LEYENDO + ' ' + LEYENDO_MUCHO; }, 60000);
+    try { return await fn(); } finally {
+      clearTimeout(mucho); pon(false); leyendoYa = false;
+      // Si al final ha leído, el aviso de «más de un minuto» ya no toca: se quita (si no lo ha cambiado otro aviso)
+      const a = $('#apunte');
+      if (avisado && a && !a.hidden && a.textContent.startsWith('⚠ ' + LEYENDO_MUCHO)) a.hidden = true;
+    }
+  }
   function pintaAbrir() {
     $('#abrir-texto').innerHTML = textoAbrir(carpeta);
+    const cr = $('#copiar-ruta');
+    if (cr) cr.onclick = () => copiarRuta(cr);
     $('#abrir-datos').hidden = !C_.puede();
     let otra = $('#otra-carpeta');
     if (carpeta && !otra) {
-      $('#abrir-datos').insertAdjacentHTML('afterend', ' <button class="boton claro" id="otra-carpeta">Elegir otra carpeta</button>');
+      $('#abrir-datos').insertAdjacentHTML('afterend', ` <button class="boton claro" id="otra-carpeta">${ELEGIR_OTRA}</button>`);
       otra = $('#otra-carpeta');
       otra.onclick = () => elegirOtra();
     }
@@ -214,7 +291,7 @@
     pintaAbrir();
     $('#abrir-datos').onclick = () => pulsarAbrir();
     if (carpeta) {
-      try { if (await C_.permiso(carpeta, false) === 'granted') await cargar(false); } catch (e) { /* se abre con el botón */ }
+      try { if (await C_.permiso(carpeta, false) === 'granted') await leyendo(() => cargar(false)); } catch (e) { /* se abre con el botón */ }
     }
   }
   async function pulsarAbrir() {
@@ -222,22 +299,24 @@
     try {
       if (carpeta) {
         const p = await C_.permiso(carpeta, true);
-        if (p === 'granted') return await cargar(false);
-        return errorAbrir('Chrome no ha dejado abrir la carpeta. Vuelve a pulsar «Abrir los datos» y, cuando pregunte, pulsa «Permitir».');
+        if (p === 'granted') return await leyendo(() => cargar(false));
+        return errorAbrir(SIN_PERMISO);
       }
-      await elegirYCargar();
+      if (!await elegirYCargar()) errorAbrir(noSeElige(NO_SE_ABRE, 'Abrir los datos'));
     } catch (e) { errorAbrir(e && e.message ? e.message : 'No se ha podido abrir la carpeta.'); }
   }
+  // false si no se ha elegido ninguna carpeta (la ventana se cerró o se pulsó «No permitir»): no cambia nada
   async function elegirYCargar() {
     let h;
-    try { h = await C_.elegir(); } catch (e) { if (e && e.name === 'AbortError') return; throw e; }
+    try { h = await C_.elegir(); } catch (e) { if (e && e.name === 'AbortError') return false; throw e; }
     const antes = carpeta;
     carpeta = h;
-    try { await cargar(true); } catch (e) { carpeta = antes; pintaAbrir(); throw e; }
+    try { await leyendo(() => cargar(true)); } catch (e) { carpeta = antes; pintaAbrir(); throw e; }
+    return true;
   }
   async function elegirOtra() {
     errorAbrir('');
-    try { await elegirYCargar(); } catch (e) { errorAbrir(e && e.message ? e.message : 'No se ha podido abrir la carpeta.'); }
+    try { if (!await elegirYCargar()) errorAbrir(noSeElige(NO_SE_ABRE, ELEGIR_OTRA)); } catch (e) { errorAbrir(e && e.message ? e.message : 'No se ha podido abrir la carpeta.'); }
   }
   // ── Solo para mirar ──
   // Los datos preparados se cargan como un script de la carpeta del cuadro (en file:// sí se puede), solo con ?mirar
@@ -256,6 +335,8 @@
     try {
       if (!l || !Array.isArray(l.cambios) || L_.fallaBase(l.base)) throw new Error('sin datos');
       mirando = true;
+      mirandoOtra = l.de_donde === 'otra';
+      if (typeof l.fotos_en === 'string' && /^file:\/\/\S+\/$/.test(l.fotos_en)) fotosEn = l.fotos_en;
       document.body.classList.add('mirar');
       leido = { nombre: l.nombre, base: l.base, cambios: l.cambios, avisos: Array.isArray(l.avisos) ? l.avisos : [] };
       const preparado = new Date(l.preparado_el);
@@ -325,16 +406,17 @@
     const yo = quienSoy();
     if (mirando) {
       el.innerHTML = `<span class="solo-mirar-cab">👀 <b>Solo para mirar</b>: aquí no se apunta nada.</span>`
-        + `<span>📁 <b>«${esc(D.nombre)}»</b> · ${plural(D.aplicados, 'cambio apuntado', 'cambios apuntados')}`
+        + `<span>📁 <b>«${esc(D.nombre)}»</b>${mirandoOtra ? ' (Google Drive)' : ''} · ${plural(D.aplicados, 'cambio apuntado', 'cambios apuntados')}`
         + ` · leído el ${esc(fechaDe(D.leidoA.toISOString()))} a las ${hora}. Para verlo al día, cierra y vuelve a abrir el icono.</span>`
         + (/[?&]fallo(&|=|$)/.test(location.search) ? `<span class="fallo-mirar">⚠ <b>Hoy no se ha podido leer la carpeta</b>: es lo leído la última vez. Díselo a Claude.</span>` : '');
     } else {
       el.innerHTML = `<span>📁 <b>«${esc(D.nombre)}»</b> · datos del ${esc(fechaCorta(D.ajustes.datos_leidos_el))}`
         + ` · ${plural(D.aplicados, 'cambio apuntado', 'cambios apuntados')} · abierta a las ${hora}</span>`
-        + '<button class="mini" id="releer">↻ Volver a leer</button><button class="mini" id="cambiar-carpeta">Usar otra carpeta</button>'
+        + `<button class="mini" id="releer">${VOLVER_A_LEER}</button><button class="mini" id="cambiar-carpeta">${USAR_OTRA}</button>`
         + `<label class="quien${yo ? '' : ' falta'}">✍ Apuntas como <select id="quien-soy"><option value="">— elige quién eres —</option>${personas().map(p => `<option ${p === yo ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>`;
-      $('#releer').onclick = async () => { try { await cargar(false); } catch (e) { mostrarFallo(e); } };
-      $('#cambiar-carpeta').onclick = async () => { try { await elegirYCargar(); } catch (e) { mostrarFallo(e); } };
+      $('#releer').onclick = async () => { try { await leyendo(() => cargar(false)); } catch (e) { mostrarFallo(e); } };
+      // Si no se elige otra, sigue la de antes, y se dice por qué
+      $('#cambiar-carpeta').onclick = async () => { try { if (!await elegirYCargar()) avisar('⚠ ' + noSeElige('No se ha cambiado la carpeta: sigue la de antes.', USAR_OTRA), true); } catch (e) { mostrarFallo(e); } };
       $('#quien-soy').onchange = e => {
         persona = e.target.value;
         try { if (persona) localStorage.setItem(GUARDA_PERSONA, persona); else localStorage.removeItem(GUARDA_PERSONA); } catch (er) { /* se elige cada vez */ }
@@ -433,6 +515,7 @@
     $('#buscado').innerHTML = textoBuscado();
     chipsZona($('#zonas-mapa'), est.zonaMapa, k => { est.zonaMapa = k; est.paisMapa = 'Todos'; vistaMapa(); });
     chipsPais($('#paises-mapa'), est.zonaMapa, est.paisMapa, k => { est.paisMapa = k; vistaMapa(); });
+    chips($('#farfetch-mapa'), FILTRO_FARFETCH, est.farfetch, k => { est.farfetch = k; vistaMapa(); });
     alarma($('#alarma-mapa'), est.zonaMapa, est.paisMapa);
     $('#ver-mapa').hidden = paises;
     $('#por-paises').hidden = !paises;
@@ -500,7 +583,7 @@
     }
     mapa.invalidateSize();
     capa.clearLayers();
-    const sel = D.tiendas.filter(t => !L_.apartada(t) && enZona(t, est.zonaMapa, est.paisMapa));
+    const sel = D.tiendas.filter(t => !L_.apartada(t) && enZona(t, est.zonaMapa, est.paisMapa) && L_.pasaFarfetch(t, est.farfetch));
     for (const t of sel) {
       const f = forma(t), s = PIN[f], al = dormida(t);
       const icono = L.divIcon({ className: 'pin', html: bird(f, s, al), iconSize: [s, s], iconAnchor: [s / 2, s / 2] });
@@ -511,7 +594,7 @@
         .on('click', () => tocarPin(t, sel));
       const el = m.getElement();
       el.setAttribute('role', 'button');
-      el.setAttribute('aria-label', `${t.nombre}${L_.noSaleEnLaWeb(t) ? ' (no sale en la web de Pedro García)' : ''}, ${t.ciudad}: abrir su ficha`);
+      el.setAttribute('aria-label', `${t.nombre}${L_.noSaleEnLaWeb(t) ? ' (no sale en la web de Pedro García)' : ''}${t.farfetch ? ' (vende en Farfetch)' : ''}, ${t.ciudad}: abrir su ficha`);
       el.addEventListener('focus', () => { colocaEtiqueta(m, s); m.openTooltip(); });
       el.addEventListener('blur', () => m.closeTooltip());
       el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocarPin(t, sel); } });
@@ -556,7 +639,7 @@
   // Lo que sale al poner el puntero encima del Little Bird
   function etiqueta(t) {
     const f = forma(t), c = compra(t);
-    let h = `<b>${esc(t.nombre)}</b>${L_.noSaleEnLaWeb(t) ? `<br><span class="no-sale">${NO_SALE}</span>` : ''}<br>${t.origen === 'propia' ? esc(t.direccion) : `${esc(t.ciudad)}, ${esc(t.pais)}`}`;
+    let h = `<b>${esc(t.nombre)}</b>${L_.noSaleEnLaWeb(t) ? `<br><span class="no-sale">${NO_SALE}</span>` : ''}${t.farfetch ? '<br><span class="farfetch">🛍 Vende en Farfetch</span>' : ''}<br>${t.origen === 'propia' ? esc(t.direccion) : `${esc(t.ciudad)}, ${esc(t.pais)}`}`;
     if (t.sitio_exacto === false) h += ' <i>(en el centro de la ciudad: falta su dirección exacta)</i>';
     if (c.ultima) {
       h += `<br>Última temporada que compró: <b>${esc(tempNombre(c.ultima))}</b>`;
@@ -572,12 +655,12 @@
   }
   // El listado por países: en cada país, sus puntos de venta y sus candidatas
   function porPaises() {
-    const sel = D.tiendas.filter(t => !L_.apartada(t) && enZona(t, est.zonaMapa, est.paisMapa));
+    const sel = D.tiendas.filter(t => !L_.apartada(t) && enZona(t, est.zonaMapa, est.paisMapa) && L_.pasaFarfetch(t, est.farfetch));
     const orden = L_.paisesDe(sel);
     const abiertos = orden.length <= 3;
     const item = t => {
       const c = compra(t);
-      return `<button class="item-pais" data-ficha="${esc(t.id)}" data-desde="mapa">${bird(forma(t), 18, c.nivel === 'alarma')}<span><b>${esc(t.nombre)}</b> · ${esc(t.ciudad)}${c.nivel === 'alarma' ? ` · ⚠ lleva ${L_.textoAnios(c.anios)} sin comprar` : ''}</span></button>`;
+      return `<button class="item-pais" data-ficha="${esc(t.id)}" data-desde="mapa">${bird(forma(t), 18, c.nivel === 'alarma')}<span><b>${esc(t.nombre)}</b> · ${esc(t.ciudad)}${t.farfetch ? ' · 🛍 Farfetch' : ''}${c.nivel === 'alarma' ? ` · ⚠ lleva ${L_.textoAnios(c.anios)} sin comprar` : ''}</span></button>`;
     };
     const peso = t => (forma(t) === 'mej' ? 0 : 1);
     const nombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es');
@@ -597,7 +680,7 @@
 
   // ════════════════ Tiendas ════════════════
   function filtradas() {
-    const l = L_.filtrar(D.tiendas, { zona: est.zonaLista, pais: est.paisLista, tipo: est.tipo, agente: est.agente }, D.campana, D.agentes);
+    const l = L_.filtrar(D.tiendas, { zona: est.zonaLista, pais: est.paisLista, tipo: est.tipo, agente: est.agente, farfetch: est.farfetch }, D.campana, D.agentes);
     return L_.ordenar(l, est.orden);
   }
   function vistaLista() {
@@ -607,6 +690,7 @@
     chips($('#tipos'), [['todas', 'Todas'], ['cli', bird('cli', 24) + ' Puntos de venta Pedro García'], ['cand', bird('enc', 18) + ' Todas las candidatas'],
       ['mej', bird('mej', 22) + ' Las mejores candidatas'], ['dor', bird('cli', 20, true) + ' Llevan más de un año sin comprar']], est.tipo, k => { est.tipo = k; vistaLista(); });
     chips($('#agentes-lista'), [['todos', 'Todos'], ...D.agentes.map(a => [a.id, esc(a.nombre)])], est.agente, k => { est.agente = k; vistaLista(); });
+    chips($('#farfetch-lista'), FILTRO_FARFETCH, est.farfetch, k => { est.farfetch = k; vistaLista(); });
     chips($('#orden'), [['mej', 'Primero las mejores'], ['pr', 'Zapato más caro'], ['ciu', 'Por ciudad']], est.orden, k => { est.orden = k; vistaLista(); });
     const l = filtradas();
     $('#lista').innerHTML = l.length ? l.map(fila).join('')
@@ -668,6 +752,7 @@
     else if (t.origen === 'pasarela') { const p = (t.pasarela && t.pasarela.pedidos) || 0; dat = `${esc(t.ciudad)}, ${esc(t.pais)} · ${plural(p, 'pedido', 'pedidos')} de Pedro García`; }
     else if (t.tipo === 'punto_de_venta') dat = `${t.direccion ? esc(t.direccion) + ' · ' : ''}${esc(t.ciudad)}, ${esc(t.pais)}`;
     else dat = `${esc(t.ciudad)}, ${esc(t.pais)}${t.vende ? ' · ' + esc(t.vende) : ''}${typeof t.precio_zapato === 'number' ? ' · zapato a ' + eur(t.precio_zapato) : ''}`;
+    if (t.farfetch) dat += ' · 🛍 Vende en Farfetch';
     if (t.origen === 'propia') der = 'La tienda de la marca';
     else if (t.tipo === 'candidata') der = '';   // quién la lleva no sale en la lista: está en la ficha y en «Agentes»
     else if (c.ultima) der = `Última temporada que compró: <b>${esc(tempNombre(c.ultima))}</b>${c.nivel === 'alarma' ? '<br><b>⚠ Más de un año sin comprar</b>' : c.nivel === 'aviso' ? `<br>No compró el ${esc(tempNombre(D.campana))}` : ''}`;
@@ -719,7 +804,7 @@
     return fotosPedidas.get(k);
   }
   const fotoSuelta = (id, archivo) => new Promise(res => {
-    const u = `datos/fotos/${encodeURIComponent(id)}/${encodeURIComponent(archivo)}`, i = new Image();
+    const u = `${fotosEn}${encodeURIComponent(id)}/${encodeURIComponent(archivo)}`, i = new Image();
     i.onload = () => res(u); i.onerror = () => res(null);
     i.src = u;
   });
@@ -751,6 +836,7 @@
     return `<div class="arriba">${cajaFotos(t) || `<div class="foto">${D_.tienda()}<div>📷 ${txt}</div></div>`}<div class="cuerpo">`
       + `<h2 class="serif">${esc(t.nombre)}</h2>`
       + (L_.noSaleEnLaWeb(t) ? `<p class="no-sale">${NO_SALE}${/^https:\/\//.test(t.prueba || '') ? `<span class="no-pdf"> · <a href="${esc(t.prueba)}" target="_blank" rel="noopener">dónde lo vende, en su web</a></span>` : ''}</p>` : '')
+      + (t.farfetch ? `<p class="farfetch">🛍 Vende en Farfetch<span class="no-pdf"> · <a href="${esc(t.farfetch.enlace)}" target="_blank" rel="noopener">la lista de Farfetch donde sale</a></span></p>` : '')
       + `<span class="tipo ${f}">${bird(f, f === 'cli' ? 24 : 20)} ${tipoTexto || TIPO[f]}</span>`;
   }
   const enMaps = t => `<br><a class="en-maps" href="${esc(mapsUrl(t))}" target="_blank" rel="noopener">ver en Google Maps</a>`;
@@ -1595,8 +1681,32 @@
       : '<br><br>📸 Nada pendiente de buscar por Instagram.' + (mirando ? '' : ' En cada ficha está el botón «Buscar tiendas por su Instagram».');
     if (tocan.length) h += `<br><br>⚠ <b>Hace más de ${plural(meses, 'mes', 'meses')} que no se ${tocan.length === 1 ? 'mira' : 'miran'}: ${plural(tocan.length, 'candidata', 'candidatas')}.</b> <span class="pend-lista">${nombres(tocan)}</span> <button class="mini negro" id="pedir-vencidas">Pedir a Claude que las vuelva a mirar</button>`;
     $('#pend-mirar').innerHTML = h;
+    pintaIdeas();
     const b = $('#pedir-vencidas');
     if (b) b.onclick = () => apuntarYPintar('pedido', { pedido: 'volver_a_mirar', tiendas: tocan.map(t => t.id) }, `volver a mirar ${plural(tocan.length, 'candidata', 'candidatas')}`);
+  }
+
+  // «💡 Ideas»: las de datos/ideas.json, para valorarlas y, si gustan, pedírselas a su Claude con el texto de cada una
+  function pintaIdeas() {
+    const r = L_.ideas(leido && leido.base ? leido.base.ideas : null);
+    let h = '<h2 class="serif">💡 Ideas</h2><p class="nota">Ideas para mejorar el cuadro. Si os gusta una, copiad su texto y pegadlo en vuestro Claude: os la hace con vuestra cuenta.</p>';
+    h += r.lista.map((i, n) => `<div class="idea"><h3>💡 ${esc(i.titulo)}</h3><p><b>Qué es:</b> ${esc(i.que_es)}</p><p><b>Un ejemplo:</b> ${esc(i.ejemplo)}</p>`
+      + (i.bloques.length ? `<p><b>${esc(i.titulo_bloques)}</b></p><ul class="bloques">${i.bloques.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
+      + `<p><b>El texto para tu Claude:</b></p><textarea readonly rows="7" data-idea-texto="${n}" aria-label="El texto para tu Claude: ${esc(i.titulo)}">${esc(i.texto_para_claude)}</textarea>`
+      + `<p><button class="mini" data-idea-copiar="${n}">📋 Copiar el texto</button> <span class="nota" data-idea-copiada="${n}" role="status"></span></p></div>`).join('')
+      || '<p class="nota">Todavía no hay ninguna idea.</p>';
+    if (r.noSeLee) h += `<p>⏳ <b>Las ideas aún no se pueden leer</b> (${C_.NO_SE_LEE}). Espera un poco y pulsa «${VOLVER_A_LEER}».</p>`;
+    else if (r.roto) h += '<p>⚠ <b>El archivo de las ideas está roto: no se puede leer.</b> Díselo a Claude.</p>';
+    else if (r.incompletas) h += `<p>⚠ ${plural(r.incompletas, 'idea no está completa', 'ideas no están completas')} y no ${r.incompletas === 1 ? 'sale' : 'salen'}. Díselo a Claude.</p>`;
+    $('#ideas').innerHTML = h;
+  }
+  async function copiarIdea(n) {
+    const t = $(`[data-idea-texto="${n}"]`), dice = $(`[data-idea-copiada="${n}"]`);
+    if (!t || !dice) return;
+    try { await navigator.clipboard.writeText(t.value); dice.textContent = '✔ Copiado. Pégalo en tu Claude.'; } catch (e) {
+      t.focus(); t.select();
+      dice.textContent = '⚠ No se ha podido copiar: el texto ya está marcado. ' + (EN_WINDOWS ? 'Pulsa Ctrl y C a la vez.' : 'Pulsa ⌘ (command) y C a la vez.');
+    }
   }
 
   // ════════════════ Los PDF ════════════════
@@ -1653,8 +1763,9 @@
   }, true);
   document.addEventListener('click', e => {
     if (!D) return;
-    const b = e.target.closest('[data-ficha],[data-dormidos],[data-pdf-ficha],[data-volver],[data-tipo],[data-nueva],#pdf-lista,#mirar-lista,#pestanas button,#ver button');
+    const b = e.target.closest('[data-ficha],[data-dormidos],[data-pdf-ficha],[data-volver],[data-tipo],[data-nueva],[data-idea-copiar],#pdf-lista,#mirar-lista,#pestanas button,#ver button');
     if (!b) return;
+    if (b.dataset.ideaCopiar) return copiarIdea(b.dataset.ideaCopiar);
     if (b.dataset.nueva) { if (est.vista !== 'nueva') est.antesDeNueva = est.vista; return ir('nueva'); }
     if (b.id === 'mirar-lista') return pedirMirarLista();
     if (b.matches('#pestanas button')) return ir(b.dataset.v);

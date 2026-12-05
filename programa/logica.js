@@ -156,7 +156,7 @@
   // Lo que un cambio puede tocar de una tienda. Lo que viene de Pasarela o de la web no se toca.
   const CAMPOS_QUE_CAMBIAN = ['tipo', 'nombre', 'direccion', 'ciudad', 'pais', 'lat', 'lng', 'sitio_exacto', 'marcas',
     'instagram', 'telefono', 'correo', 'quien_manda', 'vende', 'precio_zapato', 'precio_de_donde', 'categoria', 'de_las_mejores',
-    'sigue_abierta', 'de_donde', 'que_es', 'web', 'fotos',
+    'sigue_abierta', 'de_donde', 'que_es', 'web', 'fotos', 'farfetch',
     // un punto de venta que vende Pedro García pero no sale en su web (con el enlace de su web donde lo vende)
     'no_sale_en_la_web_de_pg', 'prueba',
     // una candidata que ha dejado de pasar: se aparta con su motivo, sin borrar nada (con false, vuelve)
@@ -213,6 +213,9 @@
     de_donde: v => v === null || (v && typeof v === 'object' && !Array.isArray(v) && FUENTES.includes(v.fuente)
       && texto(v.detalle === undefined ? null : v.detalle)) ? '' : '«de_donde» tiene que decir la fuente (' + FUENTES.join(', ') + ')',
     web: v => v === null || enlaceValido(v) ? '' : 'la web tiene que empezar por https://',
+    // Si vende en Farfetch: su número de tienda en Farfetch y el enlace de la lista de Farfetch donde sale
+    farfetch: v => v === null || (v && typeof v === 'object' && !Array.isArray(v) && typeof v.id === 'string' && /^\d+$/.test(v.id) && enlaceValido(v.enlace)
+      && Object.keys(v).every(k => ['id', 'enlace'].includes(k))) ? '' : '«farfetch» es null o {"id", "enlace"}: su número de tienda en Farfetch y el enlace (https://…) donde sale',
     en_la_web: v => v === null || (v && typeof v === 'object' && !Array.isArray(v) && lleno(v.nombre) && texto(v.direccion === undefined ? null : v.direccion)
       && (v.leida_el === undefined || diaExacto(v.leida_el)) && Object.keys(v).every(k => ['nombre', 'direccion', 'leida_el'].includes(k)))
       ? '' : '«en_la_web» es null o {"nombre", "direccion", "leida_el"}: cómo sale en la web de Pedro García y el día que se leyó (año-mes-día)',
@@ -1039,6 +1042,8 @@
 
   /* Filtros de la lista. f = {zona, pais, tipo, agente}; tipo: todas | cli | cand | mej | dor
      campana: la que se vende ahora; agentes: para el filtro por agente */
+  // El filtro «Farfetch» (mapa, listado por países y «Tiendas»): 'todas', 'si' (venden en Farfetch) o 'no'
+  const pasaFarfetch = (t, que) => !que || que === 'todas' || (que === 'si') === !!t.farfetch;
   function filtrar(tiendas, f, campana, agentes) {
     return tiendas.filter(t =>
       (!f.zona || f.zona === 'mundo' || t.zona === f.zona) &&
@@ -1048,7 +1053,8 @@
         (f.tipo === 'cand' && t.tipo === 'candidata') ||
         (f.tipo === 'mej' && t.tipo === 'candidata' && !!t.de_las_mejores) ||
         (f.tipo === 'dor' && estadoCompra(t, campana).nivel === 'alarma')))) &&
-      (!f.agente || f.agente === 'todos' || ((agenteDe(t, agentes) || {}).id === f.agente)));
+      (!f.agente || f.agente === 'todos' || ((agenteDe(t, agentes) || {}).id === f.agente)) &&
+      pasaFarfetch(t, f.farfetch));
   }
 
   /* Orden: 'mej' primero las mejores, luego los puntos de venta (los de más pedidos delante) y las candidatas;
@@ -1105,6 +1111,17 @@
   // en la pantalla y en el comprobador sale con un nombre neutro. Las personas del cuadro son Candela, Claudia y Zahara.
   // Los nombres con que firmó la preparación están en los datos (ajustes.json, «de_la_preparacion»), no aquí: el programa se publica.
   const NOMBRE_DE_LA_PREPARACION = 'la primera búsqueda';
+  /* Quién puede apuntar desde el cuadro: las personas de ajustes.json y, mientras la carpeta sea suya, su dueño (lo guarda
+     su Chrome: ver «dueno» en pantalla.js). El dueño solo si firma como la preparación: así, a ellas, lo suyo les sale como «la primera búsqueda».
+     Un nombre de la preparación no sale nunca como una de «personas» (lo suyo se escondería como «la primera búsqueda»): solo como dueño.
+     «hanApuntado»: las carpetas de datos/cambios/ que tienen algo. Si alguien que no es la preparación ya ha apuntado (una de ellas
+     o su Claude), la carpeta ya es suya: el dueño no sale. */
+  function quienesApuntan(ajustes, dueno, hanApuntado) {
+    const prep = ajustes && Array.isArray(ajustes.de_la_preparacion) ? ajustes.de_la_preparacion : [];
+    const personas = ajustes && Array.isArray(ajustes.personas) ? ajustes.personas.filter(p => typeof p === 'string' && !prep.includes(p)) : [];
+    const yaEsSuya = Array.isArray(hanApuntado) && hanApuntado.some(p => !prep.includes(p));
+    return typeof dueno === 'string' && prep.includes(dueno) && !personas.includes(dueno) && !yaEsSuya ? personas.concat([dueno]) : personas;
+  }
   const nombreQueSeVe = (q, deLaPreparacion) => (Array.isArray(deLaPreparacion) && deLaPreparacion.includes(q) ? NOMBRE_DE_LA_PREPARACION : q);
   // Devuelve los datos ya juntados con «quien» y «puesta_por» como se ven (cambia el objeto que recibe: es para enseñarlo)
   function conNombresQueSeVen(j) {
@@ -1164,7 +1181,21 @@
     return '';
   }
 
-  const api = { ZONAS, NOMBRE_ZONA, esTemporada, fallaBase, numTemporada, nombreTemporada, ultimaTemporada, textoAnios, estadoCompra,
+  /* Las ideas para valorar (datos/ideas.json, que puede no estar). Salen las que traen título, qué es, un ejemplo y el texto
+     para copiar en su Claude. roto: el archivo no se entiende; incompletas: las que no salen porque les falta algo. */
+  function ideas(j) {
+    if (j == null) return { lista: [], roto: false, incompletas: 0 };
+    if (j && j.no_se_lee === true) return { lista: [], roto: false, noSeLee: true, incompletas: 0 };   // Drive aún no la ha bajado
+    const l = j && typeof j === 'object' && Array.isArray(j.ideas) ? j.ideas : null;
+    if (!l) return { lista: [], roto: true, incompletas: 0 };
+    const s = x => typeof x === 'string' && x.trim() !== '';
+    const lista = l.filter(i => i && typeof i === 'object' && s(i.titulo) && s(i.que_es) && s(i.ejemplo) && s(i.texto_para_claude))
+      // la lista de debajo, si la trae, con su título («titulo_bloques»; si no lo trae, «La lista:»)
+      .map(i => Object.assign({}, i, { bloques: Array.isArray(i.bloques) ? i.bloques.filter(s) : [], titulo_bloques: s(i.titulo_bloques) ? i.titulo_bloques : 'La lista:' }));
+    return { lista, roto: false, incompletas: l.length - lista.length };
+  }
+
+  const api = { ZONAS, NOMBRE_ZONA, esTemporada, fallaBase, ideas, quienesApuntan, pasaFarfetch, numTemporada, nombreTemporada, ultimaTemporada, textoAnios, estadoCompra,
     km, masCercano, textoMasCercano, textoDistancia, fallaTienda, fechaValida, diaValido, juntar, CAMPOS_QUE_CAMBIAN, QUE_SE_ENTIENDE, FUENTES,
     agenteDe, forma, paisesDe, filtrar, ordenar, sinTildes, claveCiudad, mismaCiudad, TIPOS_DE_FUENTE, CATEGORIAS, CAMPOS_DE_MARCA,
     PASOS, COMO_CONTACTO, PEDIDOS, ENTRAN, QUE_VENDE, NUMEROS_DE_REGLA, CAMPOS_DE_REGLA, CAMPOS_DE_AGENTE, fallaRegla, fallaCampoAgente,

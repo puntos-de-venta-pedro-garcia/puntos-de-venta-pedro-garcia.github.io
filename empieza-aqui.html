@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>EMPIEZA AQUÍ · Puntos de venta Pedro García</title>
+<!-- La guía para instalar el cuadro. Pregunta quién eres y qué ordenador tienes, y enseña un paso cada vez (empieza-aqui.js).
+     Los PDF salen de aquí: python -I pruebas/preparar-empieza-aqui.py. En la web va como /empieza-aqui.html (pruebas/preparar-la-publicacion.py). -->
+<script src="empieza-aqui.js?v=adb08edc80ee"></script>
+<style>
+  :root { --negro:#111; --gris:#6b6b6b; --linea:#cfcfcf; --fondo:#f6f4ef; --blanco:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fondo); color:var(--negro); font:19px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:18px 18px 0; }
+  h1 { font-size:46px; margin:10px 0 4px; letter-spacing:.02em; }
+  h1:focus, h2:focus { outline:none; }
+  .sub { font-size:20px; margin:0 0 18px; }
+  .win .solo-mac, .mac .solo-win { display:none; }
+  /* Una pantalla cada vez (sin JavaScript, sale todo seguido) */
+  .esperando main { visibility:hidden; }
+  .con-js:not(.imprimir) .pantalla-guia:not(.activa) { display:none; }
+  .solo-papel { display:none; }
+  html:not(.con-js) .mover { display:none; }   /* sin JavaScript sale todo seguido: los botones de moverse no harían nada */
+  .cabeza-guia { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; font-size:16px; padding:4px 0 10px; border-bottom:2px solid var(--negro); margin-bottom:14px; }
+  .cabeza-guia[hidden], .mover[hidden] { display:none; }
+  body:not(.mac):not(.win) .cabeza-guia .so { display:none; }   /* el ordenador, cuando ya se ha dicho */
+  /* Las preguntas: botones grandes */
+  .pregunta { font-size:30px; margin:26px 0 10px; }
+  .grandes { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin:8px 0 18px; }
+  .grande { font:inherit; font-size:28px; font-weight:700; min-height:110px; padding:16px; border:3px solid var(--negro); border-radius:16px; background:var(--blanco); color:var(--negro); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+  .grande:hover, .grande:focus-visible { outline:4px dashed var(--negro); outline-offset:4px; }
+  .grande[aria-pressed="true"] { background:var(--negro); color:var(--blanco); }
+  .grande[aria-pressed="true"]::before { content:"✔ "; }
+  .grande .pista { font-size:16px; font-weight:400; text-align:center; }
+  .grande.parece::after { content:"👈 parece el tuyo"; font-size:15px; font-weight:600; border:2px solid currentColor; border-radius:20px; padding:0 10px; }
+  /* Los dibujos de los dos ordenadores, para reconocer el tuyo */
+  .dib { display:flex; flex-direction:column; align-items:center; }
+  .dib .pant { position:relative; width:200px; height:126px; border:4px solid currentColor; border-radius:10px 10px 2px 2px; background:var(--blanco); overflow:hidden; }
+  .dib .base { width:240px; height:12px; border:4px solid currentColor; border-top:0; border-radius:0 0 12px 12px; }
+  .dib .arriba { position:absolute; left:0; right:0; top:0; height:20px; border-bottom:2px solid var(--negro); font-size:13px; line-height:18px; padding-left:6px; text-align:left; color:var(--negro); }
+  .dib .dock { position:absolute; left:34px; right:34px; bottom:6px; height:22px; border:2px solid var(--negro); border-radius:8px; display:flex; gap:4px; justify-content:center; align-items:center; }
+  .dib .dock i, .dib .tarea i { width:12px; height:12px; border:2px solid var(--negro); border-radius:3px; }
+  .dib .tarea { position:absolute; left:0; right:0; bottom:0; height:26px; border-top:2px solid var(--negro); display:flex; gap:6px; justify-content:center; align-items:center; }
+  .dib .inicio { display:grid; grid-template-columns:7px 7px; gap:2px; }
+  .dib .inicio b { width:7px; height:7px; background:var(--negro); }
+  /* Los pasos */
+  .indice .grande { font-size:21px; min-height:78px; }
+  .corto { font-size:20px; margin:8px 0 0; }
+  .mas { margin:12px 0 0; border-top:1px solid var(--linea); padding-top:8px; }
+  .mas summary { cursor:pointer; font-size:17px; font-weight:700; list-style:none; }
+  .mas summary::-webkit-details-marker { display:none; }
+  .mas[open] summary { margin-bottom:6px; }
+  .imprimir .mas summary { display:none; }
+  .apartado-papel { display:none; }
+  .imprimir .apartado-papel { display:block; font-size:24px; font-weight:700; margin:0 0 10px; padding-bottom:6px; border-bottom:2px solid var(--negro); }
+  .imprimir section.paso:has(> details.mas) > .corto { display:none; }   /* en el papel ya va «Paso a paso» entero: lo corto no se repite */
+  .campo { border:2px solid var(--negro); border-radius:6px; padding:4px 10px; margin:6px 0; color:var(--gris); }
+  .reglas { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; font-size:20px; }
+  .reglas span { border:3px solid var(--negro); border-radius:12px; padding:8px 14px; background:var(--blanco); }
+  .cuenta { display:inline-block; font-size:18px; font-weight:700; border:2px solid var(--negro); border-radius:20px; padding:2px 14px; margin:0 0 10px; }
+  .paso { background:var(--blanco); border:1px solid var(--linea); border-radius:14px; padding:20px 22px; margin:14px 0 22px; }
+  .paso h2 { margin:0 0 6px; font-size:32px; line-height:1.2; }
+  .cuando { font-size:17px; color:var(--gris); margin:0 0 10px; }
+  ol.hazlo { padding-left:28px; margin:8px 0 14px; font-size:20px; }
+  ol.hazlo li { margin:6px 0; }
+  .pulsa { display:inline-block; outline:4px dashed var(--negro); outline-offset:4px; border-radius:6px; position:relative; }
+  .pulsa::after { content:"👆 PULSA AQUÍ"; position:absolute; left:50%; top:calc(100% + 10px); transform:translateX(-50%); white-space:nowrap; font-size:13px; font-weight:700; background:var(--blanco); border:2px solid var(--negro); padding:1px 8px; border-radius:20px; z-index:2; }
+  .pulsa.doble::after { content:"👆👆 DOBLE CLIC"; }
+  .pulsa.derecho::after { content:"👆 CLIC DERECHO"; }
+  .pulsa + b { margin-left:10px; }   /* el número (①②…), separado de las rayas */
+  /* Dibujos de las pantallas */
+  .pantalla { border:2px solid var(--negro); border-radius:10px; overflow:hidden; background:var(--blanco); margin:12px 0 30px; font-size:15px; }
+  .barra { background:#e9e9e9; border-bottom:1px solid var(--linea); padding:6px 10px; display:flex; gap:8px; align-items:center; font-size:13px; }
+  .barra .puntos { letter-spacing:3px; }
+  .barra .url { flex:1; background:var(--blanco); border:1px solid var(--linea); border-radius:14px; padding:2px 10px; color:var(--gris); }
+  .dentro { padding:16px 18px 34px; }
+  .boton { display:inline-block; border:2px solid var(--negro); border-radius:6px; padding:5px 12px; background:var(--blanco); font-weight:600; }
+  .boton.lleno { background:var(--negro); color:var(--blanco); }
+  .burbuja { max-width:520px; background:var(--blanco); border:2px solid var(--negro); border-radius:14px 14px 14px 2px; padding:10px 14px; }
+  .fila-arch { display:flex; gap:10px; align-items:center; padding:6px 8px; border-bottom:1px solid var(--linea); }
+  .menu { display:inline-block; border:2px solid var(--negro); border-radius:8px; background:var(--blanco); min-width:230px; box-shadow:4px 4px 0 var(--negro); }
+  .menu div { padding:5px 12px; border-bottom:1px solid var(--linea); }
+  .menu div:last-child { border-bottom:0; }
+  .selector { display:grid; grid-template-columns:190px 1fr; min-height:170px; }
+  .selector .lado { border-right:1px solid var(--linea); padding:10px; background:#fafafa; }
+  .selector .lado div { padding:4px 6px; }
+  .selector .centro { padding:10px; }
+  .selector .pie { grid-column:1 / -1; border-top:1px solid var(--linea); padding:10px 50px 40px 10px; text-align:right; }
+  .aviso-chrome { max-width:600px; border:2px solid var(--negro); border-radius:10px; padding:14px; margin:6px 0 0 30px; background:var(--blanco); box-shadow:4px 4px 0 var(--negro); }
+  .botones { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; padding-bottom:34px; }
+  .nota { background:var(--fondo); border-left:6px solid var(--negro); padding:8px 12px; margin:10px 0 0; font-size:17px; }
+  .ojo { font-weight:700; }
+  .instalar-ic { border:2px solid var(--negro); border-radius:6px; padding:0 6px; font-weight:700; background:var(--blanco); color:var(--negro); }
+  /* Recuadros: lo que tenéis que saber y los demás días */
+  .parte { border:3px solid var(--negro); border-radius:16px; padding:16px 22px; margin:14px 0 6px; background:var(--blanco); }
+  .parte h2 { margin:0; font-size:32px; }
+  .saber { border-width:4px; }
+  .saber ul, .dias ol { margin:10px 0 0; padding-left:4px; list-style:none; font-size:20px; }
+  .saber li, .dias li { margin:10px 0; }
+  .dias ol { padding-left:30px; list-style:decimal; }
+  /* Los botones de moverse: abajo, siempre a la vista */
+  .mover { position:sticky; bottom:0; z-index:10; display:flex; gap:12px; align-items:center; background:var(--fondo); border-top:2px solid var(--negro); padding:12px 0 14px; margin-top:8px; }
+  .mover button, .de-nuevo { font:inherit; font-size:22px; font-weight:700; padding:12px 22px; border:3px solid var(--negro); border-radius:12px; background:var(--blanco); color:var(--negro); cursor:pointer; }
+  .mover .siguiente { background:var(--negro); color:var(--blanco); margin-left:auto; }
+  .de-nuevo { font-size:16px; padding:6px 12px; border-width:2px; }
+  .mover button:focus-visible, .de-nuevo:focus-visible { outline:4px dashed var(--negro); outline-offset:3px; }
+  a { color:inherit; }
+  @media (max-width:600px) { h1 { font-size:36px; } .selector { grid-template-columns:120px 1fr; } .paso h2 { font-size:26px; } .mover button { font-size:18px; padding:10px 14px; } }
+  /* Los PDF: uno por persona, primero el Mac y en otra página Windows (Guia.imprimir, desde pruebas/preparar-empieza-aqui.py) */
+  .imprimir #quien, .imprimir #ordenador, .imprimir #indice, .imprimir .mover, .imprimir .cabeza-guia { display:none; }
+  .imprimir main[data-para="candela"] .paso[data-para="ellas"], .imprimir main[data-para="ellas"] .paso[data-para="candela"] { display:none; }
+  .imprimir .solo-papel { display:block; }
+  @media print {
+    body { background:var(--blanco); font-size:15px; }
+    main { max-width:none; padding:0; }
+    main + main { break-before:page; }
+    .para-quien { font-size:22px; font-weight:700; margin:0 0 6px; }
+    h1 { font-size:36px; }
+    .parte { break-inside:avoid; }
+    .paso { break-inside:avoid; margin:12px 0; padding:12px 16px; }   /* cada paso, entero en su página: texto y dibujo juntos */
+    .paso h2, .parte h2 { font-size:26px; }
+    ol.hazlo, .saber ul, .dias ol { font-size:16px; }
+    .pantalla { margin-bottom:24px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <!-- Solo en el papel: para quién es y de qué ordenador -->
+  <header class="solo-papel">
+    <h1>EMPIEZA AQUÍ</h1>
+    <p class="para-quien"><span data-para-quien>Para Candela</span> · <span class="solo-mac">🍎 Si tienes un Mac (si tienes Windows, tu parte va después)</span><span class="solo-win">🪟 Si tienes un ordenador con Windows</span></p>
+    <p class="sub"><b>El cuadro de los puntos de venta de Pedro García</b>, en tu ordenador. Se prepara <b>una vez</b>. Después, cada día, <b>se abre con su icono</b>.</p>
+  </header>
+
+  <!-- En la pantalla: quién eres y qué ordenador, y por dónde vas -->
+  <div class="cabeza-guia" hidden>
+    <span>📘 EMPIEZA AQUÍ · <b data-nombre>tu nombre</b><span class="so"> · <span class="solo-mac">🍎 Mac</span><span class="solo-win">🪟 Windows</span></span></span>
+    <span><button type="button" class="de-nuevo" id="al-indice">📋 Índice</button> <button type="button" class="de-nuevo" id="de-nuevo">↺ Empezar de nuevo</button></span>
+  </div>
+
+  <!-- ═════════ ¿Quién eres? ═════════ -->
+  <section class="pantalla-guia" id="quien">
+    <h1>EMPIEZA AQUÍ</h1>
+    <p class="sub"><b>El cuadro de los puntos de venta de Pedro García</b>, en tu ordenador. Es vuestro: de Candela, Claudia y Zahara. Se prepara <b>una vez</b>. Después, cada día, <b>se abre con su icono</b>.</p>
+    <h2 class="pregunta">¿Quién eres?</h2>
+    <div class="grandes" role="group" aria-label="Quién eres">
+      <button type="button" class="grande" data-quien="candela" aria-pressed="false">Candela</button>
+      <button type="button" class="grande" data-quien="claudia" aria-pressed="false">Claudia</button>
+      <button type="button" class="grande" data-quien="zahara" aria-pressed="false">Zahara</button>
+    </div>
+    <p class="nota">Candela hace sus pasos primero. Claudia y Zahara, cuando les llegue el correo de Candela con la carpeta.</p>
+  </section>
+
+  <!-- ═════════ ¿Qué ordenador tienes? ═════════ -->
+  <section class="pantalla-guia" id="ordenador">
+    <h2 class="pregunta">¿Qué ordenador tienes?</h2>
+    <p>Mira tu ordenador y pulsa el que se parece.</p>
+    <div class="grandes" role="group" aria-label="Qué ordenador tienes">
+      <button type="button" class="grande" data-so="mac" aria-pressed="false">
+        <span class="dib" aria-hidden="true"><span class="pant"><span class="arriba">🍎 &nbsp;Finder &nbsp;Archivo</span><span class="dock"><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span class="base"></span></span>
+        🍎 Mac
+        <span class="pista">Arriba a la izquierda, una manzana mordida. Abajo, una fila de iconos (el Dock).</span>
+      </button>
+      <button type="button" class="grande" data-so="win" aria-pressed="false">
+        <span class="dib" aria-hidden="true"><span class="pant"><span class="tarea"><span class="inicio"><b></b><b></b><b></b><b></b></span><i></i><i></i><i></i></span></span><span class="base"></span></span>
+        🪟 Windows
+        <span class="pista">Abajo, una barra con el botón de cuatro cuadraditos.</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ═════════ El índice: cada apartado, con sus pasos ═════════ -->
+  <section class="pantalla-guia" id="indice">
+    <h2 class="pregunta">📋 ¿Qué quieres ver?</h2>
+    <div class="grandes indice" role="group" aria-label="Qué quieres ver">
+      <button type="button" class="grande" data-apartado="instalar" data-titulo="🖥 Instalar el cuadro">🖥 Instalar el cuadro<span class="pista" data-cuantos></span></button>
+      <button type="button" class="grande" data-apartado="instagram" data-titulo="📸 Conectar Instagram">📸 Conectar Instagram<span class="pista" data-cuantos></span></button>
+      <button type="button" class="grande" data-apartado="seguidos" data-titulo="👥 Buscar por Instagram">👥 Buscar por Instagram<span class="pista" data-cuantos></span></button>
+      <button type="button" class="grande" data-apartado="maps" data-titulo="📍 Google Maps">📍 Google Maps<span class="pista" data-cuantos></span></button>
+      <button type="button" class="grande" data-apartado="web" data-titulo="🌐 La web de Pedro García">🌐 La web de Pedro García<span class="pista" data-cuantos></span></button>
+      <button type="button" class="grande" data-apartado="marcas" data-titulo="🔎 Otras marcas y Farfetch">🔎 Otras marcas y Farfetch<span class="pista" data-cuantos></span></button>
+      <button type="button" class="grande" data-apartado="showrooms" data-titulo="🏢 Showrooms y agentes">🏢 Showrooms y agentes<span class="pista" data-cuantos></span></button>
+      <button type="button" class="grande" data-apartado="medir" data-titulo="📏 ¿Vale la tienda?">📏 ¿Vale la tienda?<span class="pista" data-cuantos></span></button>
+      <button type="button" class="grande" data-apartado="contactos" data-titulo="✍ Apuntar cada contacto">✍ Apuntar cada contacto<span class="pista" data-cuantos></span></button>
+      <button type="button" class="grande" data-apartado="pedir" data-titulo="💬 Pedírselo a Claude">💬 Pedírselo a Claude<span class="pista" data-cuantos></span></button>
+      <button type="button" class="grande" data-apartado="ideas" data-titulo="💡 Ideas">💡 Ideas<span class="pista" data-cuantos></span></button>
+    </div>
+  </section>
+
+  <!-- ═════════ Lo que tenéis que saber (antes del primer paso de instalar) ═════════ -->
+  <section class="pantalla-guia" id="antes">
+    <div class="parte saber" id="saber">
+      <h2>⚠️ Lo que tenéis que saber</h2>
+      <ul>
+        <li>🔒 <b>Por qué Candela baja y vuelve a subir la carpeta:</b> si solo se la pasaran, lo de dentro seguiría siendo de quien os preparó el cuadro. Al subirla ella, todo pasa a ser suyo y se queda con vosotras.</li>
+        <li>✍️ <b>Desde ese día, la carpeta es solo vuestra.</b> Quien os preparó el cuadro ya no está: no tiene acceso a vuestra carpeta, no ve lo que apuntáis y no sale en el cuadro. Su copia ya no se usa. Lo que se apunte en otra copia no llega a la vuestra.</li>
+        <li>🖥️ <b>Estas instrucciones son nuevas</b> y aún no las ha seguido nadie en un ordenador. Si algo sale distinto, vuestro Claude os ayuda paso a paso.</li>
+      </ul>
+    </div>
+    <p class="nota"><span class="ojo">Hace falta Google Chrome</span> y <span class="ojo">tu cuenta de Google</span> (la de Gmail; no la del correo de Pedro García). <span class="solo-mac">En el Mac, Safari no vale.</span><span class="solo-win">En Windows, usa Google Chrome: es con el que está probado.</span> Si no tienes Chrome: google.com/chrome.</p>
+  </section>
+
+  <!-- ═════════ Los pasos. data-para: candela (solo ella), ellas (Claudia y Zahara) o todas ═════════ -->
+
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="candela">
+    <p class="cuenta">Paso</p>
+    <h2>Bájate la carpeta</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: el correo de Google Drive con el botón Abrir">
+      <div class="barra">✉ Correo</div>
+      <div class="dentro">
+        <div class="burbuja">Ha compartido una carpeta contigo:<br>📁 <b>Puntos de venta Pedro García</b>
+          <div style="margin:14px 0 40px"><span class="pulsa"><span class="boton lleno">Abrir</span></span></div></div>
+      </div>
+    </div>
+    <p class="corto">Abre el correo de Google Drive y pulsa <b>«Abrir»</b>. Luego <b>▾</b> → <b>«Descargar»</b>, y abre el .zip de <b>Descargas</b> (<span class="solo-mac">doble clic</span><span class="solo-win">clic derecho → <b>«Extraer todo…»</b></span>).</p>
+    <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
+    <h3>Abre el enlace de la carpeta</h3>
+    <p>Te llega un correo de Google Drive. Ábrelo en el ordenador y pulsa <b>«Abrir»</b>.</p>
+    <p class="cuando">Te llega un correo de Google Drive: «ha compartido una carpeta contigo». Ábrelo en el ordenador, no en el móvil.</p>
+    <ol class="hazlo">
+      <li>En el correo, pulsa <b>«Abrir»</b>.</li>
+      <li>Si no se abre en Chrome: abre <b>Chrome</b>, ve a <b>drive.google.com</b>, a la izquierda pulsa <b>«Compartido conmigo»</b> y haz <b>doble clic</b> en la carpeta <b>Puntos de venta Pedro García</b>.</li>
+      <li>Si pone <b>«Necesitas acceso»</b>: arriba a la derecha, cambia a tu cuenta de Google.</li>
+    </ol>
+    <h3>Bájala a tu ordenador</h3>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la carpeta en Google Drive y el menú con Descargar">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">drive.google.com</span></div>
+      <div class="dentro">
+        <b style="font-size:18px">Puntos de venta Pedro García</b> <span class="pulsa"><span class="boton">▾</span></span> <b>①</b>
+        <div style="margin:40px 0 0 120px"><div class="menu"><div>Compartir</div><div><span class="pulsa"><b>⬇ Descargar</b></span> <b>②</b></div><div>Organizar</div></div></div>
+      </div>
+    </div>
+    <p>En Drive, pulsa <b>▾</b> al lado del nombre de la carpeta y luego <b>«Descargar»</b>. Se baja un .zip a <b>Descargas</b>.</p>
+    <p class="cuando">Se abre Google Drive, en Chrome, con la carpeta.</p>
+    <ol class="hazlo">
+      <li>Arriba, pulsa <b>▾</b>, al lado del nombre <b>Puntos de venta Pedro García</b>.</li>
+      <li>Pulsa <b>«Descargar»</b>.</li>
+      <li>Espera: Google la prepara y la baja en un solo archivo <b>.zip</b>, a la carpeta <b>Descargas</b>.</li>
+    </ol>
+    <h3>Abre el .zip</h3>
+    <div class="pantalla solo-mac" role="figure" aria-label="Dibujo: el .zip en Descargas, en el Finder">
+      <div class="barra">Descargas</div>
+      <div class="dentro">
+        <div class="fila-arch"><span class="pulsa doble">🗜 Puntos de venta Pedro García-2026…-001.zip</span></div>
+        <div class="fila-arch" style="margin-top:40px">📁 <b>Puntos de venta Pedro García</b> &nbsp;<span style="color:var(--gris)">← sale esta</span></div>
+      </div>
+    </div>
+    <div class="pantalla solo-win" role="figure" aria-label="Dibujo: el .zip en Descargas, con el menú Extraer todo">
+      <div class="barra">Descargas</div>
+      <div class="dentro">
+        <div class="fila-arch"><span class="pulsa derecho">🗜 Puntos de venta Pedro García-2026…-001.zip</span></div>
+        <div style="margin:40px 0 0 120px"><div class="menu"><div>Abrir</div><div><span class="pulsa"><b>Extraer todo…</b></span></div><div>Copiar</div></div></div>
+      </div>
+    </div>
+    <p>En <b>Descargas</b>, <span class="solo-mac">doble clic en el .zip</span><span class="solo-win">clic derecho en el .zip → <b>«Extraer todo…»</b></span>. Sale la carpeta <b>Puntos de venta Pedro García</b>.</p>
+    <p class="cuando">Está en <b>Descargas</b>. Su nombre empieza por «Puntos de venta Pedro García» y lleva unos números.</p>
+    <ol class="hazlo">
+      <li class="solo-mac">Abre el <b>Finder</b> → a la izquierda, <b>Descargas</b>.</li>
+      <li class="solo-mac"><b>Doble clic</b> en el .zip. Al lado sale la carpeta <b>Puntos de venta Pedro García</b>.</li>
+      <li class="solo-win">Abre el <b>Explorador de archivos</b> → a la izquierda, <b>Descargas</b>.</li>
+      <li class="solo-win"><b>Clic derecho</b> en el .zip → <b>«Extraer todo…»</b> → <b>«Extraer»</b>.</li>
+      <li class="solo-win">Se abre una carpeta nueva. Dentro está la carpeta <b>Puntos de venta Pedro García</b>.</li>
+    </ol>
+    </details>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="candela">
+    <p class="cuenta">Paso</p>
+    <h2>Súbela a tu Drive</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: Google Drive con el botón Nuevo y el menú Subir carpeta">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">drive.google.com</span></div>
+      <div class="dentro">
+        <span class="pulsa"><span class="boton">＋ Nuevo</span></span> <b>②</b> &nbsp; <b style="font-size:18px">Mi unidad</b>
+        <div style="margin:40px 0 0 30px"><div class="menu"><div>📁 Nueva carpeta</div><div>📄 Subir archivo</div><div><span class="pulsa"><b>📁 Subir carpeta</b></span> <b>③</b></div></div></div>
+      </div>
+    </div>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la ventana de elegir qué carpeta subir">
+      <div class="barra">Elige la carpeta que quieres subir</div>
+      <div class="selector">
+        <div class="lado">
+          <div>🖥 Escritorio</div><div>📄 Documentos</div><div><span class="pulsa">⬇ Descargas</span> <b>④</b></div>
+        </div>
+        <div class="centro">
+          <div class="fila-arch solo-win" style="margin-bottom:34px"><span class="pulsa doble">📁 Puntos de venta Pedro García-2026…-001</span> <b>⑤</b></div>
+          <div class="fila-arch solo-win" style="margin-left:22px"><span class="pulsa">📁 <b>Puntos de venta Pedro García</b></span> <b>⑥</b></div>
+          <div class="fila-arch solo-mac"><span class="pulsa">📁 <b>Puntos de venta Pedro García</b></span> <b>⑤</b></div>
+        </div>
+        <div class="pie"><span class="boton">Cancelar</span> &nbsp; <span class="pulsa"><span class="boton lleno">Subir</span></span></div>
+      </div>
+    </div>
+    <p class="corto">En drive.google.com: <b>Mi unidad</b> → <b>«＋ Nuevo»</b> → <b>«Subir carpeta»</b>. Elige la carpeta de <b>Descargas</b> y espera a que acabe.</p>
+    <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
+    <p class="cuando">Una vez. Sube la carpeta que acabas de abrir.</p>
+    <ol class="hazlo">
+      <li>En Chrome, ve a <b>drive.google.com</b> y, a la izquierda, pulsa <b>«Mi unidad»</b>.</li>
+      <li>Arriba a la izquierda, pulsa <b>«＋ Nuevo»</b>.</li>
+      <li>Pulsa <b>«Subir carpeta»</b>.</li>
+      <li>Sale una ventana para elegir. A la izquierda, pulsa <b>Descargas</b>.</li>
+      <li class="solo-win"><b>Doble clic</b> en la carpeta que acaba en <b>-001</b> (la de los números).</li>
+      <li>Un clic en <b>Puntos de venta Pedro García</b><span class="solo-win"> (la de dentro, sin números)</span> y pulsa <b>«Subir»</b>.</li>
+      <li>Chrome pregunta si quieres subir los archivos: pulsa <b>«Subir»</b>.</li>
+      <li>Abajo a la derecha sale cómo va. Espera a que diga que ha terminado.</li>
+    </ol>
+    <p class="nota">Cuando acabe, en tu <b>Mi unidad</b> está tu carpeta <b>Puntos de venta Pedro García</b>. La carpeta y el .zip de <b>Descargas</b> ya no hacen falta: arrástralos a la <b>Papelera</b>. Así luego no te equivocas de carpeta.</p>
+    </details>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="candela">
+    <p class="cuenta">Paso</p>
+    <h2>Compártela con Claudia y Zahara</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la ventana de compartir con el correo, Editor y Enviar">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">drive.google.com</span></div>
+      <div class="dentro">
+        <div class="aviso-chrome" style="margin-left:0">Compartir «Puntos de venta Pedro García»<br><br>
+          <div class="botones"><span class="pulsa"><span class="boton" style="font-weight:400;min-width:220px">el correo de Claudia + Intro</span></span> <b>②</b>
+            <span class="pulsa"><span class="boton">Editor ▾</span></span> <b>③</b>
+            <span class="pulsa"><span class="boton lleno">Enviar</span></span> <b>④</b></div></div>
+      </div>
+    </div>
+    <p class="corto">Clic derecho en tu carpeta → <b>«Compartir»</b>. Pon el correo de Claudia y el de Zahara, como <b>«Editor»</b>, y pulsa <b>«Enviar»</b>.</p>
+    <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
+    <p class="cuando">Una vez. <b>Compártela solo con Claudia y Zahara</b>, con su cuenta de Google.</p>
+    <ol class="hazlo">
+      <li>En <b>Mi unidad</b>, <b>clic derecho</b> en tu carpeta <b>Puntos de venta Pedro García</b> → <b>«Compartir»</b> → <b>«Compartir»</b>.</li>
+      <li>Escribe el correo de Google de <b>Claudia</b> (si no lo sabes, pídeselo: el de su cuenta de Google) y pulsa <b>Intro (↵)</b>.</li>
+      <li>A la derecha tiene que poner <b>«Editor»</b>. Si pone otra cosa, púlsalo y elige <b>«Editor»</b>.</li>
+      <li>Deja marcado <b>«Notificar a las personas»</b> (así les llega el correo) y pulsa <b>«Enviar»</b>.</li>
+      <li>Otra vez lo mismo con el correo de <b>Zahara</b>.</li>
+    </ol>
+    <p class="nota">A Claudia y a Zahara les llega un correo con la carpeta. Ellas hacen sus pasos con esta misma guía. Tú sigues con el paso siguiente.</p>
+    </details>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="ellas">
+    <p class="cuenta">Paso</p>
+    <h2>Pon la carpeta de Candela en tu Mi unidad</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: el correo de Candela con el botón Abrir">
+      <div class="barra">✉ Correo</div>
+      <div class="dentro">
+        <div class="burbuja"><b>Candela</b> ha compartido una carpeta contigo:<br>📁 <b>Puntos de venta Pedro García</b>
+          <div style="margin:14px 0 40px"><span class="pulsa"><span class="boton lleno">Abrir</span></span></div></div>
+      </div>
+    </div>
+    <p class="corto">Abre el correo de Candela y pulsa <b>«Abrir»</b>. Luego <b>▾</b> → <b>«Organizar»</b> → <b>«Añadir acceso directo»</b> → <b>«Mi unidad»</b> → <b>«Añadir»</b>.</p>
+    <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
+    <h3>Abre el correo de Candela</h3>
+    <p>Te llega un correo de Candela con la carpeta. Ábrelo en el ordenador y pulsa <b>«Abrir»</b>.</p>
+    <p class="cuando">Te llega un correo de Google Drive: Candela «ha compartido una carpeta contigo». Ábrelo en el ordenador, no en el móvil. Si aún no te ha llegado, espera a que Candela acabe sus pasos.</p>
+    <ol class="hazlo">
+      <li>En el correo, pulsa <b>«Abrir»</b>. Se abre la carpeta en Google Drive.</li>
+      <li>Si no se abre en Chrome: abre <b>Chrome</b>, ve a <b>drive.google.com</b>, a la izquierda pulsa <b>«Compartido conmigo»</b> y haz <b>doble clic</b> en la carpeta <b>Puntos de venta Pedro García</b>.</li>
+      <li>Si pone <b>«Necesitas acceso»</b>: arriba a la derecha, cambia a tu cuenta de Google.</li>
+    </ol>
+    <h3>Ponla en tu Mi unidad</h3>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la carpeta en Google Drive y el menú con Organizar y Añadir acceso directo">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">drive.google.com</span></div>
+      <div class="dentro">
+        <b style="font-size:18px">Puntos de venta Pedro García</b> <span class="pulsa"><span class="boton">▾</span></span> <b>①</b>
+        <div style="margin:40px 0 0 120px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><div class="menu"><div>Compartir</div><div>Descargar</div><div><span class="pulsa"><b>Organizar ›</b></span></div></div>
+          <div class="menu" style="margin-top:58px"><div style="padding-bottom:40px"><span class="pulsa"><b>⤴ Añadir acceso directo</b></span> <b>②</b></div></div></div>
+      </div>
+    </div>
+    <p>Pulsa <b>▾</b> al lado del nombre → <b>«Organizar»</b> → <b>«Añadir acceso directo»</b> → <b>«Mi unidad»</b> → <b>«Añadir»</b>.</p>
+    <p class="cuando">Una vez. Así la carpeta sale en tu ordenador. No es una copia: es la misma carpeta de Candela.</p>
+    <ol class="hazlo">
+      <li>Arriba, pulsa <b>▾</b>, al lado del nombre <b>Puntos de venta Pedro García</b>.</li>
+      <li>Pulsa <b>«Organizar»</b> → <b>«Añadir acceso directo»</b>.</li>
+      <li>Pulsa <b>«Mi unidad»</b> y luego <b>«Añadir»</b>.</li>
+    </ol>
+    </details>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Google Drive en tu ordenador</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la página para bajar Google Drive">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">google.com/drive/download</span></div>
+      <div class="dentro" style="text-align:center">
+        <div style="font-size:22px;margin-bottom:14px"><b>Drive para ordenador</b></div>
+        <span class="pulsa"><span class="boton lleno">Descargar Drive para ordenador</span></span>
+      </div>
+    </div>
+    <p class="corto">Baja <b>Drive para ordenador</b> (google.com/drive/download), instálalo y entra con tu cuenta de Google. Si ya lo tienes, sigue.</p>
+    <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
+    <p class="cuando">Una vez. Si ya lo tienes (sale <span class="solo-mac">«Google Drive» a la izquierda en el Finder</span><span class="solo-win">«Google Drive (G:)» en el Explorador de archivos</span>), este paso ya está hecho.</p>
+    <ol class="hazlo">
+      <li>En Chrome, ve a <b>google.com/drive/download</b> y pulsa <b>«Descargar Drive para ordenador»</b>.</li>
+      <li class="solo-mac">Abre lo que se ha bajado, en <b>Descargas</b>: <b>GoogleDrive.dmg</b>.</li>
+      <li class="solo-mac">Doble clic en <b>«GoogleDrive.pkg»</b>.</li>
+      <li class="solo-mac">Pulsa <b>«Continuar»</b> y luego <b>«Instalar»</b>. Pon la contraseña de tu Mac.</li>
+      <li class="solo-win">Abre lo que se ha bajado (abajo o arriba a la derecha).</li>
+      <li class="solo-win">Si Windows pregunta si dejas que haga cambios: <b>«Sí»</b>. Luego, <b>«Instalar»</b>.</li>
+      <li>Pulsa <b>«Iniciar sesión con el navegador»</b>.</li>
+      <li>Elige <b>tu cuenta de Google</b> (la misma de la carpeta) y pulsa <b>«Iniciar sesión»</b>.</li>
+      <li class="solo-mac">Si el Mac pide permisos para Google Drive, dale que sí. Después, abre el <b>Finder</b> (el primer icono del Dock, abajo a la izquierda): a la izquierda, en «Ubicaciones», sale <b>Google Drive</b>, y dentro, <b>Mi unidad</b>.</li>
+      <li class="solo-win">Después, en el <b>Explorador de archivos</b> (el icono de la carpeta, en la barra de abajo) sale <b>Google Drive (G:)</b>, y dentro, <b>Mi unidad</b>.</li>
+    </ol>
+    </details>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Instala el cuadro</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: instalar el cuadro desde Chrome">
+      <div class="barra"><span class="puntos">●●●</span><span class="url" data-direccion>https://puntos-de-venta-pedro-garcia.github.io</span><span class="pulsa" style="margin-right:46px"><span class="instalar-ic">⊕ Instalar</span></span></div>
+      <div class="dentro" style="padding-top:44px">
+        <div class="aviso-chrome">¿Instalar la aplicación <b>Puntos de venta Pedro García</b>?<br><br>
+          <div class="botones">
+            <span class="pulsa"><span class="boton lleno">Instalar</span></span>
+            <span class="boton">Cancelar</span></div></div>
+      </div>
+    </div>
+    <p class="corto">En Chrome, abre la dirección del cuadro y pulsa el icono <b>⊕ Instalar</b>, a la derecha de la dirección. Queda con su icono negro.</p>
+    <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
+    <p class="cuando">Una vez. Lo pone Chrome solo: no hay que abrir carpetas ni archivos.</p>
+    <ol class="hazlo">
+      <li>En Chrome, abre la dirección del cuadro: <b><span data-direccion>https://puntos-de-venta-pedro-garcia.github.io</span></b>.</li>
+      <li>Arriba, a la derecha de la dirección, pulsa el icono de instalar: una pantalla con una flecha. Al poner el ratón encima dice <span class="instalar-ic">⊕ Instalar</span>.</li>
+      <li>Pulsa <b>«Instalar»</b>.</li>
+    </ol>
+    <p class="solo-mac">Se abre en su propia ventana, con el icono <b>⬤ Puntos de venta Pedro García</b>, un círculo negro. Chrome lo guarda con tus aplicaciones (en el Launchpad o, en los Mac más nuevos, en «Aplicaciones»). Para tenerlo siempre a mano: en el Dock, <b>clic derecho</b> en su icono → <b>Opciones</b> → <b>Mantener en el Dock</b>.</p>
+    <p class="solo-win">Se abre en su propia ventana, con el icono <b>⬤ Puntos de venta Pedro García</b>, un círculo negro. Sale también en el escritorio y en el menú Inicio.</p>
+    </details>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Abre los datos</h2>
+    <div class="nota solo-win">Si no va:
+      <ul>
+        <li>Mira en el Explorador de archivos la letra de Google Drive. Si sale «Google Drive (H:)», por ejemplo, en la dirección borra la G y escribe la H antes de pulsar «Seleccionar carpeta».</li>
+        <li>Si pone «My Drive» en vez de «Mi unidad», búscala a mano (aquí abajo).</li>
+        <li>A mano: a la izquierda, <b>Google Drive</b>. Doble clic en <b>Mi unidad</b>. Un clic en <b>Puntos de venta Pedro García</b>. «Seleccionar carpeta».</li>
+      </ul>
+    </div>
+    <div class="pantalla" role="figure" aria-label="Dibujo: el cuadro con el botón Abrir los datos">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">Puntos de venta Pedro García</span></div>
+      <div class="dentro" style="text-align:center">
+        <div style="font-size:20px;margin-bottom:12px"><b>PEDRO GARCÍA</b> · Puntos de venta en el mundo</div>
+        <div class="solo-win" style="margin-bottom:44px">G:\Mi unidad\Puntos de venta Pedro García &nbsp;<span class="pulsa"><span class="boton">📋 Copiar la dirección de la carpeta</span></span> <b>①</b></div>
+        <span class="pulsa"><span class="boton lleno">Abrir los datos</span></span><span class="solo-win"> <b>②</b></span>
+      </div>
+    </div>
+    <div class="pantalla solo-win" role="figure" aria-label="Dibujo: la ventana de elegir carpeta, en Windows, con la dirección pegada">
+      <div class="barra">Selecciona dónde puede guardar los cambios este sitio</div>
+      <div class="selector">
+        <div class="lado">
+          <div>🖥 Escritorio</div><div>📄 Documentos</div><div>⬇ Descargas</div><div>☁ Google Drive (G:)</div>
+        </div>
+        <div class="centro"><div class="fila-arch">📁 Documentos</div></div>
+        <div class="pie" style="text-align:left;padding-bottom:40px">Carpeta: <span class="pulsa" style="margin-left:12px"><span class="boton" style="font-weight:400;min-width:300px">G:\Mi unidad\Puntos de venta Pedro García</span></span> <b>③ Ctrl+V</b>
+          &nbsp; <span class="pulsa"><span class="boton lleno">Seleccionar carpeta</span></span> <b>④</b> &nbsp; <span class="boton">Cancelar</span></div>
+      </div>
+    </div>
+    <div class="pantalla solo-mac" role="figure" aria-label="Dibujo: la ventana de elegir carpeta">
+      <div class="barra">Selecciona dónde puede guardar los cambios este sitio</div>
+      <div class="selector">
+        <div class="lado">
+          <div>🖥 Escritorio</div><div>📄 Documentos</div><div>⬇ Descargas</div>
+          <div><span class="pulsa">☁ Google Drive</span></div>
+        </div>
+        <div class="centro">
+          <div class="fila-arch">📁 <b>Mi unidad</b> &nbsp;<span style="color:var(--gris)">← doble clic</span></div>
+          <div class="fila-arch" style="margin-left:22px">📁 <b>Puntos de venta Pedro García</b> &nbsp;<span style="color:var(--gris)">← un clic</span></div>
+        </div>
+        <div class="pie"><span class="boton">Cancelar</span> &nbsp; <span class="pulsa"><span class="boton lleno">Seleccionar</span></span></div>
+      </div>
+    </div>
+    <p class="corto">Pulsa <b>«Abrir los datos»</b>, elige <b>Google Drive → Mi unidad → Puntos de venta Pedro García</b> y pulsa <b>«Permitir»</b>. Espera y elige tu nombre en <b>«✍ Apuntas como»</b>.</p>
+    <p class="nota">La próxima vez, si Chrome vuelve a preguntar, pulsa <b>«Permitir en todas las visitas»</b>: desde entonces se abre solo.</p>
+    <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
+    <h3>Elige la carpeta</h3>
+    <p>La primera vez: pulsa <b>«Abrir los datos»</b> y elige <b>Google Drive → Mi unidad → Puntos de venta Pedro García</b>.</p>
+    <p class="cuando">Solo la primera vez. Después, el cuadro se acuerda.</p>
+    <ol class="hazlo solo-mac">
+      <li>En el cuadro, pulsa <b>«Abrir los datos»</b>.</li>
+      <li>Sale una ventana para elegir una carpeta. A la izquierda, pulsa <b>«Google Drive»</b>.</li>
+      <li>Doble clic en <b>Mi unidad</b>. Un clic en <b>Puntos de venta Pedro García</b>.</li>
+      <li>Pulsa <b>«Seleccionar»</b>.</li>
+    </ol>
+    <ol class="hazlo solo-win">
+      <li>En el cuadro, pulsa <b>«📋 Copiar la dirección de la carpeta»</b>. La copia sola, y el botón cambia a <b>«✔ Copiada»</b>.</li>
+      <li>Pulsa <b>«Abrir los datos»</b>. Sale una ventana para elegir una carpeta (suele abrirse en «Documentos»: no pasa nada).</li>
+      <li>Abajo, haz clic en la caja <b>«Carpeta:»</b> y pega la dirección con <b>Ctrl+V</b>.</li>
+      <li>Pulsa <b>«Seleccionar carpeta»</b>.</li>
+    </ol>
+    <p class="nota">Tiene que ser la carpeta de <b>Google Drive</b>. Si hay otra igual en <b>Descargas</b>, esa no, porque no la ven las demás.</p>
+    <h3>Dale permiso</h3>
+    <div class="pantalla" role="figure" aria-label="Dibujo: el aviso de Chrome con Permitir y No permitir">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">Puntos de venta Pedro García</span></div>
+      <div class="dentro">
+        <div class="aviso-chrome">¿Permitir que este sitio edite archivos en <b>Puntos de venta Pedro García</b>?<br><br>
+          <div class="botones">
+            <span class="pulsa"><span class="boton">Permitir</span></span>
+            <span class="boton solo-win" style="border-width:4px">No permitir</span><span class="boton solo-mac">No permitir</span> <span><span class="solo-win">← viene marcado: </span><b>ese no</b></span></div></div>
+      </div>
+    </div>
+    <p>Chrome pregunta: pulsa <b>«Permitir»</b>, no «No permitir». La próxima vez, si vuelve a preguntar, pulsa <b>«Permitir en todas las visitas»</b>: desde entonces se abre solo.</p>
+    <p class="cuando">Chrome pregunta si el cuadro puede guardar lo que apuntes en esa carpeta.</p>
+    <ol class="hazlo">
+      <li class="solo-win">Pulsa <b>«Permitir»</b>: el botón de la <b>izquierda</b>. El de la derecha, <b>«No permitir»</b>, viene marcado (con el borde más gordo): ese no.</li>
+      <li class="solo-mac">Pulsa el botón que dice <b>«Permitir»</b>. El que dice <b>«No permitir»</b>, no.</li>
+      <li class="solo-mac">Si en algún momento el Mac pregunta si Chrome puede usar los archivos de Google Drive: <b>«Permitir»</b>.</li>
+    </ol>
+    <p class="nota">Si sale <b>«No se ha abierto la carpeta»</b>, es que se pulsó «No permitir» o se cerró la ventana: vuelve a pulsar «Abrir los datos» y, esta vez, <b>«Permitir»</b>.</p>
+    <h3>Espera unos segundos</h3>
+    <div class="pantalla" role="figure" aria-label="Dibujo: el cuadro diciendo Leyendo los datos de tu Drive">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">Puntos de venta Pedro García</span></div>
+      <div class="dentro" style="text-align:center">
+        <div style="display:inline-block;border:2px dashed var(--negro);padding:10px 14px;font-weight:600">⏳ Leyendo los datos de tu Drive… (puede tardar unos segundos)</div>
+      </div>
+    </div>
+    <p>Sale <b>«⏳ Leyendo los datos de tu Drive…»</b>. Espera unos segundos, sin pulsar nada.</p>
+    <p class="cuando">La primera vez, Drive tarda un poco en dar los datos.</p>
+    <ol class="hazlo">
+      <li>Sale <b>«⏳ Leyendo los datos de tu Drive…»</b>. No pulses nada: espera.</li>
+      <li>Si pasa más de un minuto, el cuadro te lo dice: ciérralo y vuelve a abrirlo.</li>
+    </ol>
+    <h3>Di quién eres</h3>
+    <div class="pantalla" role="figure" aria-label="Dibujo: elegir quién eres">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">Puntos de venta Pedro García</span></div>
+      <div class="dentro">✍ Apuntas como &nbsp;<span class="pulsa"><span class="boton">— elige quién eres — ▾</span></span>
+        <div style="margin:44px 0 0 140px;border:2px solid var(--negro);border-radius:6px;width:180px">
+          <div class="fila-arch">Candela</div><div class="fila-arch">Claudia</div><div class="fila-arch">Zahara</div></div>
+      </div>
+    </div>
+    <p>Arriba, en <b>«✍ Apuntas como»</b>, elige tu nombre. Sale el mapa con los Little Bird.</p>
+    <p class="cuando">Una vez en cada ordenador. Todo lo que apuntes va con tu nombre, y las demás lo ven.</p>
+    <ol class="hazlo">
+      <li>Arriba, en <b>«✍ Apuntas como»</b>, elige <b data-nombre>tu nombre</b>.</li>
+    </ol>
+    <p>Sale el mapa con los Little Bird: cada pajarito es una tienda. <b>Queda un paso: tu Claude.</b></p>
+    </details>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Tu Claude</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: darle la carpeta a Claude"><div class="barra"><span class="puntos">●●●</span><span class="url">Claude</span></div><div class="dentro"><div class="fila-arch"><span class="pulsa">📁 <b>Puntos de venta Pedro García</b></span></div><div class="burbuja" style="margin-top:34px">Hola. ¿Eres Candela, Claudia o Zahara?</div></div></div>
+    <p class="corto">Abre la aplicación <b>Claude</b> del ordenador, entra con tu cuenta y dale la carpeta <b>Puntos de venta Pedro García</b>.</p>
+    <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
+    <p class="cuando">Una vez. Es quien busca tiendas, apunta lo que le digas y te explica el cuadro.</p>
+    <ol class="hazlo">
+      <li>Abre la aplicación <b>Claude</b> del ordenador y entra con <b>tu cuenta</b>.</li>
+      <li>Dale la carpeta <b>Puntos de venta Pedro García</b> (<span class="solo-mac">Google Drive → Mi unidad</span><span class="solo-win">Google Drive (G:) → Mi unidad</span>). Si no sabes cómo, pregúntale: «¿cómo te doy una carpeta?».</li>
+      <li>Te preguntará quién eres. A partir de ahí, se sabe todo el cuadro.</li>
+    </ol>
+    </details>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Tu Claude: el modelo y el esfuerzo</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: dónde se elige el modelo y el esfuerzo en Claude"><div class="barra"><span class="puntos">●●●</span><span class="url">Claude</span></div>
+      <div class="dentro"><div class="campo">Escribe a Claude…</div>
+        <div style="margin:12px 0 34px"><span class="pulsa"><span class="boton">Opus 5.5 · Alto ▾</span></span></div></div></div>
+    <p class="corto">Elige <b>Opus 5.5</b> con esfuerzo <b>Alto</b>: es lo que mejor va. Si se os acaban los tokens muy rápido, para lo sencillo, esfuerzo <b>Medio</b>.</p>
+    <p class="nota">Los tokens son lo que Claude os deja usar. Cuando se acaban, Claude os dice que esperéis.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Los botones pueden llamarse distinto. Si te pierdes, pregúntale a tu Claude.</p>
+  </section>
+
+  <!-- ═════════ Al acabar ═════════ -->
+  <section class="pantalla-guia" id="fin">
+    <h2 class="pregunta">🎉 ¡Ya está! El cuadro está en tu ordenador.</h2>
+    <div class="parte dias" id="dias">
+      <h2>☀ Los demás días</h2>
+      <ol>
+        <li>Abre el cuadro con su icono <b>⬤ Puntos de venta Pedro García</b><span class="solo-mac"> (en el Dock)</span><span class="solo-win"> (en el escritorio o en el menú Inicio)</span>.</li>
+        <li>Si sale <b>«Abrir los datos»</b>, púlsalo y luego <b>«Permitir en todas las visitas»</b> (si no sale, <b>«Permitir»</b>).</li>
+        <li>Para ver lo último de las demás: <b>«↻ Volver a leer»</b>, arriba.</li>
+      </ol>
+    </div>
+    <div class="dib" role="figure" aria-label="Dibujo: doble clic en el icono del cuadro"><div class="pant"><div style="padding:22px 0;text-align:center"><span class="pulsa doble">⬤ Puntos de venta Pedro García</span></div></div><div class="base"></div></div>
+    <p class="corto">Los demás días: <b>doble clic en su icono y ya</b>. Se abre solo, con los datos de tu Drive.</p>
+    <div class="paso">
+      <h2>❓ Si algo no va</h2>
+      <ul>
+        <li><b>Pregúntaselo a tu Claude:</b> «mira la carpeta Puntos de venta Pedro García y dime qué pasa». Se sabe todo el cuadro y lo arregla contigo, paso a paso.</li>
+        <li>Si la carpeta no sale en <span class="solo-mac">el Finder</span><span class="solo-win">el Explorador</span>: mira que Google Drive esté abierto (su icono, un triángulo de colores, <span class="solo-mac">en la barra de arriba, a la derecha</span><span class="solo-win">abajo a la derecha, junto a la hora</span>) y que entraste con la misma cuenta de Google que la carpeta.</li>
+        <li>Si el icono no está<span class="solo-mac"> en el Dock</span>: <span class="solo-mac">búscalo en el Launchpad o en «Aplicaciones»</span><span class="solo-win">búscalo en el menú Inicio</span>. Si un día la dirección del cuadro no se abre: dile a tu Claude <b>«instálame el cuadro»</b>.</li>
+      </ul>
+      <p class="nota">Los dibujos imitan las pantallas: en tu ordenador pueden verse un poco distintos. Cada sitio que hay que pulsar lleva un recuadro de rayas y «PULSA AQUÍ».</p>
+    </div>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instagram" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Entra en Instagram</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la página de Instagram para entrar"><div class="barra"><span class="puntos">●●●</span><span class="url">instagram.com</span></div><div class="dentro"><div style="max-width:260px;margin:0 auto;text-align:center"><b style="font-size:22px">Instagram</b><div class="campo">Tu usuario</div><div class="campo">Tu contraseña</div><div style="margin:12px 0 30px"><span class="pulsa"><span class="boton lleno">Entrar</span></span></div></div></div></div>
+    <p class="corto">En <b>tu Chrome</b>, abre <b>instagram.com</b> y entra con <b>tu cuenta</b>. Nunca con una cuenta nueva.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instagram" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Conecta Claude a tu Chrome</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: añadir Claude a Chrome"><div class="barra"><span class="puntos">●●●</span><span class="url">Chrome · extensiones</span></div><div class="dentro"><div class="fila-arch"><b>Claude</b> <span style="flex:1"></span><span class="pulsa"><span class="boton lleno">Añadir a Chrome</span></span></div><div class="burbuja" style="margin-top:34px">Entra con <b>tu cuenta de Claude</b>.</div></div></div>
+    <p class="corto">Instala <b>Claude in Chrome</b> y entra con tu cuenta de Claude. Así tu Claude puede mirar Instagram en tu Chrome.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Los botones pueden llamarse distinto. Si te pierdes, pregúntale a tu Claude.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instagram" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Chrome, a la vista</h2>
+    <div class="dib" role="figure" aria-label="Dibujo: Chrome abierto en la pantalla, sin minimizar"><div class="pant"><div class="arriba">Chrome · instagram.com</div><div style="padding:30px 0;text-align:center;font-size:26px">👀 ✔</div></div><div class="base"></div></div>
+    <p class="corto">Mientras tu Claude busca, deja <b>Chrome abierto y a la vista</b>. Si lo minimizas, Instagram deja de cargar.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instagram" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Las reglas: solo mirar</h2>
+    <div class="reglas" role="figure" aria-label="Dibujo: lo que se hace y lo que no"><span>👀 Mirar <b>✔ SÍ</b></span><span>✉ Escribir <b>✖ NO</b></span><span>♥ «Me gusta» <b>✖ NO</b></span><span>➕ Seguir <b>✖ NO</b></span></div>
+    <p class="corto">Tu Claude <b>solo mira</b>: de <b>6 a 8 cuentas al día</b>, despacio. Nunca escribe, ni da «me gusta», ni sigue a nadie.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="seguidos" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Mira a quién siguen</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: el perfil de un showroom con «seguidos»"><div class="barra"><span class="puntos">●●●</span><span class="url">instagram.com/showroom</span></div><div class="dentro"><b>@showroom</b> · un showroom de Nueva York<div style="margin:12px 0 34px">120 publicaciones · <span class="pulsa"><b>seguidos</b></span></div></div></div>
+    <p class="corto">Las tiendas buenas siguen a tiendas buenas. Tu Claude mira a quién siguen los <b>showrooms</b>, las <b>marcas de referencia</b> y vuestros <b>mejores puntos de venta</b>.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="seguidos" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Mejor si la siguen dos</h2>
+    <div class="reglas" role="figure" aria-label="Dibujo: dos cuentas siguen a la misma tienda"><span>Cuenta 1 ➜</span><span>🏬 Tienda <b>✔ la siguen 2</b></span><span>⬅ Cuenta 2</span></div>
+    <p class="corto">Solo se miran las tiendas que siguen <b>2 o más</b> cuentas del país (o el número que diga «Cómo buscamos»). Si una cuenta «vale sola» (también lo dice ahí), basta con ella.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="seguidos" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Pídeselo</h2>
+    <div class="burbuja" role="figure" aria-label="Dibujo: lo que le dices a tu Claude">«Mira a quién siguen los showrooms de Italia»</div>
+    <p class="corto">Díselo a tu Claude con tus palabras. O, en la ficha de una tienda, pulsa <b>«📸 Buscar tiendas por su Instagram»</b>.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="maps" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>¿Sigue abierta?</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la ficha de una tienda en Google Maps"><div class="barra"><span class="puntos">●●●</span><span class="url">google.com/maps</span></div><div class="dentro"><b>Tienda de ejemplo</b><br>✔ <b>Abierto</b> · cierra a las 20:00<br>Última reseña: hace 2 semanas</div></div>
+    <p class="corto">Tu Claude abre su ficha de <b>Google Maps</b>: si está abierta, el horario, la dirección y la última reseña o foto.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="maps" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Si no hay nada reciente</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: una tienda cerrada en Google Maps"><div class="barra"><span class="puntos">●●●</span><span class="url">google.com/maps</span></div><div class="dentro"><b>Tienda de ejemplo</b><br>✖ <b>Cerrado permanentemente</b></div></div>
+    <p class="corto">«Cerrado permanentemente», o nada reciente: <b>no entra</b>. Sin Maps, vale algo reciente de su Instagram o de su web.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="web" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Cada temporada, la web</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: las tiendas que entran y salen de la web"><div class="barra"><span class="puntos">●●●</span><span class="url">pedrogarcia.com · puntos de venta</span></div><div class="dentro"><div class="fila-arch">＋ <b>Entra:</b> Tienda de ejemplo · Milán</div><div class="fila-arch">－ <b>Sale:</b> Otra tienda · París</div></div></div>
+    <p class="corto">Cada temporada, dile a tu Claude: <b>«mira la web de Pedro García»</b>. Apunta las tiendas que entran y las que salen.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="marcas" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Las tiendas de marcas parecidas</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la lista de tiendas de una marca parecida"><div class="barra"><span class="puntos">●●●</span><span class="url">marca-parecida.com/stockists</span></div><div class="dentro"><b>Dónde comprar</b><div class="fila-arch">🏬 Tienda 1 · Múnich</div><div class="fila-arch">🏬 Tienda 2 · Viena</div></div></div>
+    <p class="corto">Las marcas parecidas (de <b>400 € o más</b>, o lo que diga «Cómo buscamos») tienen la lista de sus tiendas. Es lo que <b>más tiendas buenas</b> ha dado.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="marcas" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Farfetch y Shopenauer</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la lista de boutiques de Farfetch"><div class="barra"><span class="puntos">●●●</span><span class="url">Farfetch: las boutiques</span></div><div class="dentro"><div class="fila-arch">🏬 Tienda 1 · Europa</div><div class="fila-arch">🏬 Tienda 2 · Europa</div></div></div>
+    <p class="corto">También las <b>boutiques de Farfetch</b> y <b>Shopenauer</b>. En el mapa y en «Tiendas», el filtro <b>🛍 Farfetch</b> enseña las que venden allí.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="showrooms" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Los showrooms y los agentes</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la lista de showrooms en Cómo buscamos"><div class="barra"><span class="puntos">●●●</span><span class="url">el cuadro · Cómo buscamos</span></div><div class="dentro"><div class="fila-arch">🏢 <b>Un showroom</b> · @showroom · vale sola</div><div class="fila-arch">🏢 Otro showroom · @cuenta</div></div></div>
+    <p class="corto">Un showroom sigue sobre todo a tiendas: es lo que mejor ha funcionado. Están en <b>«Cómo buscamos»</b>. Para añadir uno, díselo a tu Claude.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="medir" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>¿Encaja?</h2>
+    <div class="reglas" role="figure" aria-label="Dibujo: qué tiendas encajan"><span>Multimarca <b>✔</b></span><span>De mujer <b>✔</b></span><span>Outlet <b>✖</b></span><span>Franquicia <b>✖</b></span><span>Segunda mano <b>✖</b></span></div>
+    <p class="corto">Una tienda de <b>varias marcas</b>, de mujer (o de mujer y hombre). Ni outlet, ni franquicia, ni segunda mano.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="medir" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>El precio, sin rebajas</h2>
+    <div class="reglas" role="figure" aria-label="Dibujo: la mitad o más es de marcas de 400 euros o más"><span>👠 👠 👠 👜 👜 <b>✔ 400 € o más</b></span><span>👠 👜 👜 <b>menos</b></span></div>
+    <p class="corto">Tu Claude mira sus zapatos y bolsos de mujer, <b>sin rebajas</b>. Entra si <b>la mitad o más</b> es de marcas de 400 € o más (o lo que diga «Cómo buscamos»).</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="contactos" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>En la ficha de la tienda</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la ficha con el botón Apuntar un contacto"><div class="barra"><span class="puntos">●●●</span><span class="url">el cuadro · ficha</span></div><div class="dentro"><b>Tienda de ejemplo</b> · Milán<div style="margin:12px 0 34px"><span class="pulsa"><span class="boton">＋ Apuntar un contacto</span></span></div></div></div>
+    <p class="corto">Cada vez que habléis con una tienda, ábrela en el cuadro y pulsa <b>«＋ Apuntar un contacto»</b>.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="contactos" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Qué apuntar</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: el formulario del contacto"><div class="barra"><span class="puntos">●●●</span><span class="url">el cuadro · ficha</span></div><div class="dentro"><div class="campo">Fecha</div><div class="campo">Cómo</div><div class="campo">Con quién</div><div class="campo">Cómo va ahora</div><div style="margin:12px 0 34px"><span class="pulsa"><span class="boton lleno">Guardar el contacto</span></span></div></div></div>
+    <p class="corto">La fecha, cómo (llamada, correo…), con quién y cómo va. Pulsa <b>«Guardar el contacto»</b>: lo ven las demás.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="pedir" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Con tus palabras</h2>
+    <div class="burbuja" role="figure" aria-label="Dibujo: lo que le dices a tu Claude">«Búscame tiendas como las nuestras en Múnich»</div>
+    <p class="corto">Abre tu Claude con la carpeta del cuadro y díselo como a una persona. Ya sabe cómo trabaja Pedro García.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="pedir" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Desde el cuadro</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: el botón Volver a mirar esta tienda"><div class="barra"><span class="puntos">●●●</span><span class="url">el cuadro · ficha</span></div><div class="dentro"><span class="pulsa"><span class="boton">🔄 Volver a mirar esta tienda</span></span><div style="height:34px"></div></div></div>
+    <p class="corto">Lo que pidas desde el cuadro sale en <b>«Pedírselo a Claude»</b>. Luego dile a tu Claude: <b>«mira las pendientes»</b>.</p>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="ideas" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Valora las ideas</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: una idea con el botón Copiar el texto"><div class="barra"><span class="puntos">●●●</span><span class="url">el cuadro · Pedírselo a Claude</span></div><div class="dentro"><b>💡 Una idea</b><br>Qué es · un ejemplo · el texto<div style="margin:12px 0 34px"><span class="pulsa"><span class="boton">📋 Copiar el texto</span></span></div></div></div>
+    <p class="corto">En <b>«Pedírselo a Claude»</b>, debajo de lo pendiente, hay <b>ideas</b>. Si os gusta una, copia su texto y pégalo en tu Claude: os la hace.</p>
+  </section>
+
+  <!-- Moverse: abajo, siempre a la vista. En «Lo que tenéis que saber», el de la derecha dice «Entendido» -->
+  <nav class="mover" aria-label="Moverse por la guía">
+    <button type="button" id="atras">← Atrás</button>
+    <button type="button" class="siguiente" id="siguiente">✅ Hecho, siguiente</button>
+  </nav>
+</main>
+</body>
+</html>

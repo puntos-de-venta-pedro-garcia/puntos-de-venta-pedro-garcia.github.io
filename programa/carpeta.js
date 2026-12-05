@@ -78,6 +78,20 @@
     return (await f.getFile()).text();
   }
 
+  /* Lee los archivos de cambios de 16 en 16: en Google Drive, uno detrás de otro tarda mucho (606 archivos: 16 s uno a uno,
+     1,6 s de 16 en 16). Devuelve, en el mismo orden, { persona, archivo, texto } o, si no se ha podido leer, { persona, archivo, error }. */
+  const A_LA_VEZ = 16;
+  async function leerALaVez(lista) {
+    const leidos = new Array(lista.length);
+    let siguiente = 0;
+    await Promise.all(Array.from({ length: Math.min(A_LA_VEZ, lista.length) }, async () => {
+      while (siguiente < lista.length) {
+        const i = siguiente++, { persona, archivo, f } = lista[i];
+        try { leidos[i] = { persona, archivo, texto: await (await f.getFile()).text() }; } catch (e) { leidos[i] = { persona, archivo, error: NO_SE_LEE }; }
+      }
+    }));
+    return leidos;
+  }
   const NO_SE_LEE = 'puede que Drive aún lo esté bajando o que otro programa lo tenga abierto';
 
   /* Lee la base y los cambios de cada persona.
@@ -111,11 +125,18 @@
     const REF = 'marcas-de-referencia.json', REGLAS = 'como-buscamos.json';
     const referencia = await deDatos(REF);
     const reglas = await deDatos(REGLAS);
+    // Las ideas (datos/ideas.json): si no está, no hay ideas; si no se entiende o Drive aún no la ha bajado, lo dice «💡 Ideas»
+    // (cada cosa con su aviso) y lo demás se abre igual
+    let ideas = null;
+    try { ideas = JSON.parse(await texto(datos, 'ideas.json')); } catch (e) {
+      ideas = e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError') ? null : e instanceof SyntaxError ? { roto: true } : { no_se_lee: true };
+    }
 
     // Los cambios: datos/cambios/<persona>/<archivo>.json. Lo que esté en otro sitio no se lee, y se avisa.
     const cambios = [], avisos = [];
     const ignorado = (donde) => avisos.push({ que: 'fuera_de_sitio', texto: `${donde} no está en la carpeta de una persona (datos/cambios/<persona>/): no se lee.` });
     const dirCambios = await hijo(datos, 'cambios');
+    const porLeer = [];
     if (dirCambios) {
       for await (const [persona, d] of dirCambios.entries()) {
         if (persona.startsWith('.')) continue;   // archivos ocultos del sistema
@@ -124,10 +145,11 @@
           if (archivo.startsWith('.')) continue;
           if (f.kind !== 'file') { ignorado(`La carpeta datos/cambios/${persona}/${archivo}`); continue; }
           if (!archivo.toLowerCase().endsWith('.json')) continue;
-          try { cambios.push({ persona, archivo, texto: await (await f.getFile()).text() }); } catch (e) { cambios.push({ persona, archivo, error: NO_SE_LEE }); }
+          porLeer.push({ persona, archivo, f });
         }
       }
     }
+    cambios.push(...await leerALaVez(porLeer));
     return {
       nombre: carpeta.name,
       base: {
@@ -137,6 +159,7 @@
         ajustes: leido['ajustes.json'] || {},
         referencia,
         reglas,
+        ideas,
       },
       cambios,
       avisos,
@@ -168,18 +191,18 @@
   /* Los cambios que han llegado después de abrir (Drive los ha bajado mientras tanto): los que no están en «conocidos»
      («persona/archivo»). Se mira justo antes de escribir, para probar el cambio con todo lo que hay ahora. */
   async function cambiosNuevos(carpeta, conocidos) {
-    const out = [];
+    const nuevos = [];
     const datos = await carpetaDatos(carpeta);
     const dirCambios = await hijo(datos, 'cambios');
-    if (!dirCambios) return out;
+    if (!dirCambios) return nuevos;
     for await (const [persona, d] of dirCambios.entries()) {
       if (persona.startsWith('.') || d.kind !== 'directory') continue;
       for await (const [archivo, f] of d.entries()) {
         if (archivo.startsWith('.') || f.kind !== 'file' || !archivo.toLowerCase().endsWith('.json') || conocidos.has(persona + '/' + archivo)) continue;
-        try { out.push({ persona, archivo, texto: await (await f.getFile()).text() }); } catch (e) { /* aún bajando: se lee la próxima vez */ }
+        nuevos.push({ persona, archivo, f });
       }
     }
-    return out;
+    return (await leerALaVez(nuevos)).filter(c => !c.error);   // el que no se lee (aún bajando) se lee la próxima vez
   }
 
   /* Una foto de una tienda: datos/fotos/<id de la tienda>/<archivo>. Devuelve el archivo (File), o null si no está
@@ -194,5 +217,5 @@
     } catch (e) { return null; }
   }
 
-  raiz.Carpeta = { puede, recordada, recordar, olvidar, permiso, elegir, leer, escribir, cambiosNuevos, foto, nombreQueVale, CarpetaEquivocada };
+  raiz.Carpeta = { puede, recordada, recordar, olvidar, permiso, elegir, leer, escribir, cambiosNuevos, foto, nombreQueVale, CarpetaEquivocada, NO_SE_LEE };
 })(this);

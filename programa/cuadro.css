@@ -52,6 +52,9 @@ main{padding:22px max(16px,4vw) 48px}
 .abrir h2{margin:0 0 8px;font-size:28px;text-transform:uppercase;line-height:1.15}
 .abrir ol{margin:8px 0 16px;padding-left:22px}
 .abrir .error{border:2px solid var(--negro);padding:10px 14px;margin:14px 0 0;font-weight:600}
+.abrir .leyendo{border:2px dashed var(--negro);padding:10px 14px;margin:14px 0 0;font-weight:600}
+.abrir .ruta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 2px}
+.abrir .ruta code{background:var(--blanco);border:1px solid var(--raya);padding:3px 8px;font-size:15px}
 
 /* Las cuatro tarjetas de arriba */
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
@@ -157,6 +160,8 @@ main{padding:22px max(16px,4vw) 48px}
 /* «⚠️ No sale en la web de Pedro García como punto de venta»: el signo y el texto, en negro (se entiende sin color) */
 .ficha .no-sale{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--negro)}
 .leaflet-tooltip .no-sale{font-weight:600}
+.ficha .farfetch{margin:6px 0 0;font-size:14px;font-weight:600}
+.leaflet-tooltip .farfetch{font-weight:600}
 .tipo{display:inline-flex;align-items:center;gap:8px;margin:10px 0 12px;padding:4px 12px;font-size:13px;text-transform:uppercase;letter-spacing:1.1px}
 .tipo.cli{border:2px solid var(--negro)}
 .tipo.enc{border:2px dashed var(--arena-raya)}
@@ -296,6 +301,14 @@ a.en-maps{display:inline-block;padding:8px 0;min-height:24px}
 .banda p{margin:8px auto 0;max-width:560px;font-style:italic;font-family:var(--serif);opacity:.92}
 .banda.burdeos{background:var(--burdeos)} .banda.oliva{background:var(--oliva)}
 .chat{max-width:780px;margin:0 auto;display:grid;gap:10px}
+/* Las ideas para valorar: cada una en su tarjeta, con el texto listo para copiar */
+.ideas{max-width:780px;margin:0 auto 16px}
+.ideas>h2{font-size:24px;font-weight:400;margin:0 0 4px}
+.idea{background:var(--blanco);border:1px solid var(--raya);padding:16px;margin-top:10px}
+.idea h3{font-size:19px;font-weight:400;margin:0 0 6px}
+.idea p{margin:6px 0}
+.idea .bloques{margin:4px 0 8px;padding-left:22px}
+.idea textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:1px solid var(--raya);resize:vertical}
 .burbuja{padding:12px 16px;max-width:85%}
 .burbuja.ella{background:var(--negro);color:var(--blanco);justify-self:end}
 .burbuja.claude{background:var(--blanco);border:1px solid var(--raya)}
