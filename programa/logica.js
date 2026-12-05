@@ -452,8 +452,8 @@
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f || ''));
     return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
   }
-  /* ¿Es uno de los quitados del cuadro, aunque se escriba de otra manera? Lo es si es la misma tienda (repetidaDe) o si
-     comparte una palabra de su nombre que no sea de las de siempre («boutique», «calzados», «moda»…) y está en la misma
+  /* ¿Es uno de los quitados del cuadro, aunque se escriba de otra manera? Lo es si es la misma tienda (repetidaDe), si tiene su
+     mismo número de tienda en Farfetch, o si comparte una palabra de su nombre que no sea de las de siempre («boutique», «calzados», «moda»…) y está en la misma
      ciudad o a menos de 25 km (el nombre de la empresa o el de la tienda, con las palabras en otro orden, o la ciudad en otra lengua). */
   const PALABRAS_DE_SIEMPRE = new Set(['boutique', 'tienda', 'tiendas', 'calzados', 'calzado', 'zapateria', 'zapatos', 'moda', 'modas', 'shoes',
     'store', 'shop', 'company', 'complementos', 'pedro', 'garcia', 'gallery', 'concept', 'grupo']);
@@ -461,20 +461,53 @@
   function quitadoParecido(t, quitados) {
     const ya = repetidaDe(t, quitados);
     if (ya) return ya;
-    const mias = palabrasDe(t.nombre);
-    if (!mias.size) return null;
+    // Su mismo número de tienda en Farfetch
+    const ff = t.farfetch && t.farfetch.id;
+    const porFarfetch = ff ? quitados.find(q => q.farfetch_id === ff) : null;
+    if (porFarfetch) return porFarfetch;
     const cerca = q => (q.pais === t.pais && ciudadParecida(claveCiudad(q.ciudad), claveCiudad(t.ciudad)))
       || (typeof q.lat === 'number' && typeof t.lat === 'number' && km(q, t) < 25);
-    return quitados.find(q => cerca(q) && [...palabrasDe(q.nombre)].concat(q.en_la_web ? [...palabrasDe(q.en_la_web.nombre)] : []).some(w => mias.has(w))) || null;
+    // Las candidatas quitadas de Farfetch, por su nombre entero o con algo más delante o detrás («Casa Ejemplo» y
+    // «Casa Ejemplo Uk», «Pan e Vino» y «Pan & Vino»), en su ciudad o cerca (aunque la ciudad se escriba
+    // de otra manera: «Orense», «Vilnius»). No por una palabra suelta: sus nombres llevan palabras de muchas tiendas
+    // («óptica», «maison», el de su ciudad) y pararían a otras que sí son de moda.
+    const sinUniones = n => palabrasCortas(n).filter(w => !UNIONES.has(w));
+    const corto = sinUniones(t.nombre);
+    const deFarfetch = quitados.find(q => q.origen === 'farfetch' && cerca(q) && nombreDeQuitada(q, t, sinUniones(q.nombre), corto));
+    if (deFarfetch) return deFarfetch;
+    const mias = palabrasDe(t.nombre);
+    if (!mias.size) return null;
+    return quitados.find(q => q.origen !== 'farfetch' && cerca(q) && [...palabrasDe(q.nombre)].concat(q.en_la_web ? [...palabrasDe(q.en_la_web.nombre)] : []).some(w => mias.has(w))) || null;
+  }
+  const UNIONES = new Set(['e', 'y', 'i', 'and', 'et', 'und', 'en', 'di', 'de', 'do', 'da', 'del', 'la', 'le', 'il']);
+  /* ¿El nombre de una quitada de Farfetch (a) y el de una tienda (b) son la misma tienda? El mismo nombre, o uno dentro
+     del otro (nombreDentro) si lo que sobra solo es un número, un código de país, su ciudad o, si el nombre nuevo es más
+     largo, lo que dice qué vendía la quitada: «Casa Ejemplo Uk» y «Rosa Kids» siguen fuera, pero «Rosa
+     Donna», «Rosa Moda» o un «Lino» de moda en Nueva York entran (si la quitada era «Lino Kids»). */
+  const SOBRA_SIEMPRE = new Set(['uk', 'uae', 'usa', 'us', 'ny', 'nyc', 'eu', 'it', 'fr', 'de', 'es', 'pt', 'gr', 'lt', 'pl', 'cy', 'at']);
+  const SOBRA_SI_ES_MAS_LARGO = new Set(['kids', 'kid', 'baby', 'babies', 'bambino', 'bambini', 'bimbi', 'bimbo', 'junior', 'kinder', 'kindermode',
+    'enfant', 'enfants', 'ninos', 'nino', 'ottica', 'optica', 'opticas', 'optique', 'opticians', 'eyewear', 'occhiali', 'lunetier', 'lunettes',
+    'gioielli', 'gioielleria', 'jewellery', 'jewelry', 'joyeria', 'joias', 'bijoux', 'relogios', 'orologi', 'watches', 'montres', 'relojeria']);
+  function nombreDeQuitada(q, t, a, b) {
+    if (!a.length || !b.length) return false;
+    if (a.join('') === b.join('')) return true;
+    if (!nombreDentro(a, b)) return false;
+    const [c, l] = a.length <= b.length ? [a, b] : [b, a];
+    const sobra = c.every((w, i) => w === l[i]) ? l.slice(c.length) : l.slice(0, l.length - c.length);
+    const ciudad = new Set([...palabrasCortas(q.ciudad), ...palabrasCortas(t.ciudad)]);
+    const masLargo = b.length > a.length;
+    return sobra.every(w => /^\d+$/.test(w) || SOBRA_SIEMPRE.has(w) || ciudad.has(w) || (masLargo && SOBRA_SI_ES_MAS_LARGO.has(w)));
   }
   function repetidaDe(t, tiendas) {
     const kn = claveNombre(t.nombre), ki = cuentaIg(t.instagram), kw = claveWeb(t.web), kd = claveNombre(t.direccion);
     const kweb = t.en_la_web ? claveNombre(t.en_la_web.nombre) : '';   // su nombre en la web de Pedro García, si sale
+    const kf = t.farfetch && t.farfetch.id;   // su número de tienda en Farfetch: el mismo, la misma tienda
     const nombresDe = o => [claveNombre(o.nombre), o.en_la_web ? claveNombre(o.en_la_web.nombre) : ''].filter(Boolean);
     return tiendas.find(o => o !== t && o.id !== t.id && o.pais === t.pais && ciudadParecida(claveCiudad(o.ciudad), claveCiudad(t.ciudad))
       && ((kn && nombresDe(o).includes(kn)) || (kweb && nombresDe(o).includes(kweb))
         || (ki && cuentaIg(o.instagram) === ki) || (kw && claveWeb(o.web) === kw)
-        || (kd && kd.length > 6 && claveNombre(o.direccion) === kd))) || null;
+        || (kd && kd.length > 6 && claveNombre(o.direccion) === kd)
+        || (kf && o.farfetch && o.farfetch.id === kf && !(claveDireccion(t.direccion) && claveDireccion(o.direccion) && claveDireccion(o.direccion) !== claveDireccion(t.direccion))))) || null;
   }
 
   /* La dirección para comparar: el número y la calle (lo de antes de la primera coma), sin tildes ni signos,
@@ -552,7 +585,11 @@
     if (exacta(c)) for (const p of pdvs) { if (exacta(p) && !distintas(p)) { const d = km(c, p); if (d < CERCA_KM && d < dist) { cerca = p; dist = d; } } }
     if (cerca) return { tienda: cerca, porque: `a ${Math.round(dist * 1000)} m` };
     if (kd) { const p = pdvs.find(o => o.pais === c.pais && claveDireccion(o.direccion) === kd); if (p) return { tienda: p, porque: 'la misma dirección' }; }
-    // 3: el Instagram, la web y el nombre
+    // 3: su número de tienda en Farfetch (el mismo número es la misma tienda, salvo con otra dirección: una boutique de
+    // Farfetch con varias tiendas tiene un solo número)
+    const kf = c.farfetch && c.farfetch.id;
+    if (kf) { const p = pdvs.find(o => o.farfetch && o.farfetch.id === kf && !distintas(o)); if (p) return { tienda: p, porque: 'el mismo número de tienda en Farfetch' }; }
+    // 4: el Instagram, la web y el nombre
     let otra = null;
     for (const p of pdvs) {
       const mismoPais = p.pais === c.pais, enLaCiudad = mismoPais && ciudadParecida(claveCiudad(p.ciudad), kc);
@@ -588,8 +625,108 @@
   }
   /* base: {tiendas: [...], agentes: [...], paises: {país: zona}, ajustes: {...}, referencia: {...}, reglas: {...}}
      cambios: [{persona, archivo, texto}] tal y como se leen de datos/cambios/<persona>/<archivo>
-     Devuelve {tiendas, agentes, agentes_de_baja, paises, ajustes, referencia, reglas, fuentes, listados, aplicados, avisos}.
+     Devuelve {tiendas, agentes, agentes_de_baja, paises, ajustes, referencia, reglas, fuentes, listados, aplicados, leidos (los cambios
+     leídos, contando uno a uno los de un paquete), avisos}.
      Nunca cambia lo que recibe. */
+  /* Un paquete: muchos cambios juntos en un solo archivo. En Google Drive, mil archivos sueltos tardan más de un minuto
+     en leerse, y uno solo, un momento. Hay dos: el de la preparación (preparacion.json, en la carpeta de quien preparó
+     el cuadro) y el diario de cada persona (diario-….json: lo escribe el cuadro cuando una persona pasa de 50 cambios
+     sueltos; ver planDelDiario). Un paquete solo lleva cambios de la persona de su carpeta. Cada cambio de dentro lleva
+     su nombre de archivo, y dice, como siempre, quién lo hizo y cuándo:
+       {"formato": 1, "que": "paquete", "id", "fecha" (la del cambio más nuevo), "quien", "que_es",
+        "cambios": [{"archivo": "….json", "cambio": {…el cambio…}}, …]}
+     Un cambio que está a la vez en un paquete y suelto (o en dos paquetes) cuenta una vez: lo hace juntar, por su id.
+     Devuelve la lista de cambios con los del paquete sueltos ({persona, archivo, cambio}); lo que no vale, a los avisos. */
+  function abrirPaquetes(cambios, avisos) {
+    const lista = [];
+    for (const a of (cambios || [])) {
+      if (!a || a.error || typeof a.texto !== 'string') { lista.push(a); continue; }
+      // Se lee aquí una sola vez (un paquete puede pesar más de 1 MB); el que está roto, sigue y lo dice juntar
+      let p;
+      try { p = JSON.parse(sinBom(a.texto)); } catch (e) { lista.push(a); continue; }
+      if (!p || typeof p !== 'object' || p.que !== 'paquete') { lista.push({ persona: a.persona, archivo: a.archivo, cambio: p }); continue; }
+      const donde = `${a.persona}/${a.archivo}`;
+      if (!Array.isArray(p.cambios) || sinTildes(String(p.quien || '')) !== sinTildes(a.persona)) {
+        avisos.push({ que: 'roto', archivo: donde, texto: `El archivo ${donde} no es un paquete de cambios del cuadro (falta la lista de cambios, o quién lo hizo no es el de la carpeta).` });
+        continue;
+      }
+      for (const [i, x] of p.cambios.entries()) {
+        const archivo = x && typeof x.archivo === 'string' && /^[^\\/:*?"<>|]+\.json$/i.test(x.archivo) ? x.archivo : `${a.archivo} (el ${i + 1}.º)`;
+        lista.push(x && x.cambio && typeof x.cambio === 'object' ? { persona: a.persona, archivo, cambio: x.cambio } : { persona: a.persona, archivo, error: 'dentro del paquete no hay un cambio' });
+      }
+    }
+    return lista;
+  }
+  /* El diario de una persona: cuando pasa de DIARIO_TOPE cambios sueltos, el cuadro (abierto por ella, con su carpeta)
+     los junta en un archivo nuevo, diario-<cuándo>.json, con los de sus diarios de antes. No borra nada al momento:
+     los sueltos (y los diarios viejos) que ya van, iguales, dentro de un diario se borran cuando ese diario lleva
+     DIARIO_ESPERA en Drive (así los otros ordenadores ya lo tienen antes de que desaparezcan los sueltos).
+     archivos: [{archivo, texto, m (la hora del archivo, en ms)}] de la carpeta de esa persona. Nunca toca lo que no
+     entiende: un archivo roto, un cambio de otra persona o el paquete de la preparación se quedan como están.
+     Devuelve {escribir: {archivo, texto} o null, borrar: [archivo, …]}. */
+  const DIARIO_TOPE = 50, DIARIO_ESPERA = 24 * 3600 * 1000;
+  const ARCHIVO_DE_DIARIO = /^diario-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d(-\d+)?\.json$/;
+  function planDelDiario(persona, archivos, ahora) {
+    const yo = sinTildes(persona);
+    const esMio = c => c && typeof c === 'object' && c.formato === 1 && typeof c.id === 'string' && fechaValida(c.fecha) && typeof c.quien === 'string' && sinTildes(c.quien) === yo;
+    const nombreQueVale = n => typeof n === 'string' && /^[^\\/:*?"<>|]+\.json$/i.test(n);
+    const sueltos = [], diarios = [];
+    for (const a of (archivos || [])) {
+      if (!a || typeof a.texto !== 'string' || !nombreQueVale(a.archivo)) continue;
+      let p;
+      try { p = JSON.parse(sinBom(a.texto)); } catch (e) { continue; }
+      if (p && p.que === 'paquete') {
+        if (!ARCHIVO_DE_DIARIO.test(a.archivo) || !Array.isArray(p.cambios) || sinTildes(String(p.quien || '')) !== yo) continue;
+        const dentro = new Map();
+        let entero = true;
+        for (const x of p.cambios) {
+          if (x && nombreQueVale(x.archivo) && esMio(x.cambio)) dentro.set(x.archivo, JSON.stringify(x.cambio)); else entero = false;
+        }
+        // Cuándo se escribió, por su nombre (igual en todos los ordenadores; la hora del archivo puede cambiar al bajarlo)
+        const x = /^diario-(\d{4}-\d\d-\d\dT\d\d)-(\d\d)-(\d\d)(?:-(\d+))?\.json$/.exec(a.archivo);
+        const cuando = Date.parse(`${x[1]}:${x[2]}:${x[3]}Z`);
+        if (!Number.isFinite(cuando)) continue;
+        diarios.push({ archivo: a.archivo, m: Number(a.m) || 0, cuando, n: Number(x[4] || 0), dentro, entero, cambios: p.cambios });
+      } else if (esMio(p) && !ARCHIVO_DE_DIARIO.test(a.archivo)) sueltos.push({ archivo: a.archivo, igual: JSON.stringify(p), cambio: p });
+    }
+    const borrar = new Set();
+    // Lo que ya va, igual, en un diario que lleva un día en Drive (por la hora del archivo y por la de su nombre).
+    // Qué diario es más viejo lo dice su nombre, que es igual en todos los ordenadores.
+    const masViejo = (o, d) => o.cuando < d.cuando || (o.cuando === d.cuando && o.n < d.n);
+    for (const d of diarios) {
+      if (!(d.m > 0 && ahora - d.m >= DIARIO_ESPERA && ahora - d.cuando >= DIARIO_ESPERA)) continue;
+      for (const s of sueltos) if (d.dentro.get(s.archivo) === s.igual) borrar.add(s.archivo);
+      for (const o of diarios) {
+        if (o === d || !o.entero || !masViejo(o, d)) continue;
+        if ([...o.dentro].every(([k, v]) => d.dentro.get(k) === v)) borrar.add(o.archivo);
+      }
+    }
+    // ¿Cuántos sueltos no van todavía en ningún diario?
+    const enAlguno = s => diarios.some(d => d.dentro.get(s.archivo) === s.igual);
+    const fuera = sueltos.filter(s => !enAlguno(s));
+    let escribir = null;
+    if (fuera.length > DIARIO_TOPE) {
+      // El diario nuevo lleva todo: lo de los diarios de antes y los sueltos. Si un mismo nombre dice dos cosas, no se junta nada.
+      const todos = new Map();
+      let choca = false;
+      const mete = (archivo, cambio) => {
+        const v = JSON.stringify(cambio);
+        if (todos.has(archivo) && JSON.stringify(todos.get(archivo)) !== v) choca = true; else todos.set(archivo, cambio);
+      };
+      for (const d of diarios) for (const x of d.cambios) if (x && nombreQueVale(x.archivo) && esMio(x.cambio)) mete(x.archivo, x.cambio);
+      for (const s of sueltos) mete(s.archivo, s.cambio);
+      if (!choca) {
+        const lista = [...todos].sort((a, b) => (a[1].fecha < b[1].fecha ? -1 : a[1].fecha > b[1].fecha ? 1 : a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+        let archivo = `diario-${new Date(ahora).toISOString().slice(0, 19).replace(/:/g, '-')}.json`;
+        for (let n = 2; diarios.some(d => d.archivo === archivo) || sueltos.some(s => s.archivo === archivo); n++) archivo = archivo.replace(/(-\d+)?\.json$/, `-${n}.json`);
+        const fecha = lista.reduce((m, [, c]) => (Date.parse(c.fecha) > Date.parse(m) ? c.fecha : m), lista[0][1].fecha);
+        escribir = { archivo, texto: JSON.stringify({ formato: 1, que: 'paquete', id: archivo.slice(0, -5), fecha, quien: persona,
+          que_es: 'Los cambios de esta persona, juntos en un solo archivo para que el cuadro abra deprisa. Cada uno dice quién lo hizo y cuándo. Lo escribe el cuadro: no se toca.',
+          cambios: lista.map(([archivo, cambio]) => ({ archivo, cambio })) }) + '\n' };
+      }
+    }
+    return { escribir, borrar: [...borrar] };
+  }
   function juntar(base, cambios) {
     const avisos = [];
     const tiendas = [];
@@ -662,15 +799,15 @@
     }
     const fuentes = [];
 
-    // Leer los cambios
+    // Leer los cambios (los de un paquete, uno a uno, como si cada uno fuera su archivo)
     const leidos = [];
     const vistos = new Map();
-    for (const a of (cambios || [])) {
+    for (const a of abrirPaquetes(cambios, avisos)) {
       const donde = `${a.persona}/${a.archivo}`;
       if (a.error) { avisos.push({ que: 'roto', archivo: donde, texto: `El archivo ${donde} no se ha podido leer (${a.error}).` }); continue; }
-      let c;
+      let c = a.cambio;
       // Sin la marca invisible del principio (BOM) que pone algún programa de Windows al guardar en UTF-8
-      try { c = JSON.parse(sinBom(a.texto)); } catch (e) {
+      if (c === undefined) try { c = JSON.parse(sinBom(a.texto)); } catch (e) {
         avisos.push({ que: 'roto', archivo: donde, texto: `El archivo ${donde} está roto: no se puede leer.` });
         continue;
       }
@@ -1056,7 +1193,7 @@
           texto: `${o.nombre} (${o.ciudad || o.pais}) y ${t.nombre} (${t.ciudad || t.pais}) tienen ${k[0] === 'i' ? 'el mismo Instagram' : 'la misma web'} y están a menos de 2 km: ¿son la misma tienda? Si son dos, poned la dirección de cada una.` });
       }
     }
-    return { tiendas, agentes, agentes_de_baja, paises, ajustes, referencia, reglas, fuentes, listados, aplicados, avisos };
+    return { tiendas, agentes, agentes_de_baja, paises, ajustes, referencia, reglas, fuentes, listados, aplicados, leidos: leidos.length, avisos };
   }
 
   // ── Agentes: el de la candidata es el que lleva su país ──
@@ -1239,7 +1376,7 @@
   }
 
   const api = { ZONAS, NOMBRE_ZONA, esTemporada, fallaBase, ideas, quienesApuntan, pasaFarfetch, numTemporada, nombreTemporada, ultimaTemporada, textoAnios, estadoCompra,
-    km, masCercano, textoMasCercano, textoDistancia, fallaTienda, fechaValida, diaValido, juntar, CAMPOS_QUE_CAMBIAN, QUE_SE_ENTIENDE, FUENTES,
+    km, masCercano, textoMasCercano, textoDistancia, fallaTienda, fechaValida, diaValido, juntar, abrirPaquetes, planDelDiario, DIARIO_TOPE, DIARIO_ESPERA, CAMPOS_QUE_CAMBIAN, QUE_SE_ENTIENDE, FUENTES,
     agenteDe, forma, paisesDe, filtrar, ordenar, sinTildes, claveCiudad, mismaCiudad, TIPOS_DE_FUENTE, CATEGORIAS, CAMPOS_DE_MARCA,
     PASOS, COMO_CONTACTO, PEDIDOS, ENTRAN, QUE_VENDE, NUMEROS_DE_REGLA, CAMPOS_DE_REGLA, CAMPOS_DE_AGENTE, fallaRegla, fallaCampoAgente,
     minutosAndando, leerTemporada, claveNombre, casarFila, paisesBuscados, pasaronMeses, ultimaMirada, diaExacto,

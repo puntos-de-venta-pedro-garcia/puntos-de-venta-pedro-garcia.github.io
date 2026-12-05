@@ -48,6 +48,7 @@
       const bd = await abrirBD();
       await new Promise(ok => { const t = bd.transaction(ALMACEN, 'readwrite'); t.objectStore(ALMACEN).delete(CLAVE); t.oncomplete = ok; t.onerror = ok; });
     } catch (e) { /* no había nada que olvidar */ }
+    await olvidarCopia();
   }
 
   // 'granted' si ya se puede usar; si pedir = true, Chrome pregunta (hace falta haber pulsado un botón)
@@ -73,85 +74,65 @@
     if (await hijo(carpeta, 'base')) return carpeta;
     throw new CarpetaEquivocada('Esta carpeta no es la del cuadro. Elige la carpeta «Puntos de venta Pedro García».');
   }
-  async function texto(dir, nombre) {
-    const f = await dir.getFileHandle(nombre);
-    return (await f.getFile()).text();
+  /* Lee un archivo. Si en «antes» (lo leído la otra vez: {m, s, t}) está con la misma hora y el mismo tamaño, no se vuelve
+     a leer: se usa aquel texto (en Drive, mirar la hora de un archivo es un momento; leerlo entero, no).
+     Devuelve {m, s, t, nuevo} (nuevo: si de verdad se ha leído). Si no se puede, lanza el error de Chrome. */
+  async function leerSiCambio(fh, antes) {
+    const f = await fh.getFile();
+    if (antes && typeof antes.t === 'string' && antes.m === f.lastModified && antes.s === f.size) return { m: antes.m, s: antes.s, t: antes.t, nuevo: false };
+    return { m: f.lastModified, s: f.size, t: await f.text(), nuevo: true };
   }
 
   /* Lee los archivos de cambios de 16 en 16: en Google Drive, uno detrás de otro tarda mucho (606 archivos: 16 s uno a uno,
-     1,6 s de 16 en 16). Devuelve, en el mismo orden, { persona, archivo, texto } o, si no se ha podido leer, { persona, archivo, error }. */
+     1,6 s de 16 en 16). Devuelve, en el mismo orden, { persona, archivo, texto, m } o, si no se ha podido leer,
+     { persona, archivo, error }. Con «antes», los que no han cambiado no se leen otra vez; en «archivos» quedan todos. */
   const A_LA_VEZ = 16;
-  async function leerALaVez(lista) {
+  async function leerALaVez(lista, antes, archivos) {
     const leidos = new Array(lista.length);
-    let siguiente = 0;
+    let siguiente = 0, nuevos = 0;
     await Promise.all(Array.from({ length: Math.min(A_LA_VEZ, lista.length) }, async () => {
       while (siguiente < lista.length) {
-        const i = siguiente++, { persona, archivo, f } = lista[i];
-        try { leidos[i] = { persona, archivo, texto: await (await f.getFile()).text() }; } catch (e) { leidos[i] = { persona, archivo, error: NO_SE_LEE }; }
+        const i = siguiente++, { persona, archivo, f } = lista[i], k = CAMBIOS + persona + '/' + archivo;
+        try {
+          const r = await leerSiCambio(f, antes && antes.get(k));
+          if (r.nuevo) nuevos++;
+          if (archivos) archivos.set(k, { m: r.m, s: r.s, t: r.t });
+          leidos[i] = { persona, archivo, texto: r.t, m: r.m };
+        } catch (e) { leidos[i] = { persona, archivo, error: NO_SE_LEE }; }
       }
     }));
-    return leidos;
+    return { leidos, nuevos };
   }
   const NO_SE_LEE = 'puede que Drive aún lo esté bajando o que otro programa lo tenga abierto';
+  const CAMBIOS = 'cambios/';
+  const REF = 'marcas-de-referencia.json', REGLAS = 'como-buscamos.json', IDEAS = 'ideas.json';
+  const DE_DATOS = [REF, REGLAS];
 
-  /* Lee la base y los cambios de cada persona.
-     Devuelve {base: {tiendas, agentes, paises, ajustes, referencia}, cambios: [{persona, archivo, texto} o {persona, archivo, error}],
-     avisos: [{que, texto}], nombre}.
-     Si falta, está roto o no se puede leer un archivo de la base, lanza un error que dice cuál: sin la base no hay cuadro.
-     Un archivo de cambios que no se puede leer no para el cuadro: va con su error y sale en los avisos. */
-  async function leer(carpeta) {
-    const datos = await carpetaDatos(carpeta);
-    const base = await hijo(datos, 'base');
+  /* Junta lo leído (los textos de cada archivo) en lo que usa la página: lo mismo si viene de la carpeta que de la copia
+     guardada en este ordenador. Si un archivo de la base falta o está roto, lanza el error que dice cuál. */
+  function armar(nombre, textos, cambios, avisos) {
     const leido = {};
-    for (const nombre of BASE) {
-      let t;
-      try { t = await texto(base, nombre); } catch (e) {
-        if (e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError')) throw new Error(`Falta el archivo datos/base/${nombre}.`);
-        throw new Error(`No se ha podido leer el archivo datos/base/${nombre} (${NO_SE_LEE}). Espera un poco y pulsa «Abrir los datos» otra vez.`);
-      }
-      try { leido[nombre] = JSON.parse(t); } catch (e) { throw new Error(`El archivo datos/base/${nombre} está roto: no se puede leer.`); }
+    for (const n of BASE) {
+      const x = textos.get('base/' + n);
+      if (!x) throw new Error(`Falta el archivo datos/base/${n}.`);
+      try { leido[n] = JSON.parse(x.t); } catch (e) { throw new Error(`El archivo datos/base/${n} está roto: no se puede leer.`); }
     }
     // Lo que tiene que traer cada archivo lo mira la página después, con Logica.fallaBase (lo mismo que el comprobador)
-
-    // Las marcas de referencia y el precio mínimo (datos/marcas-de-referencia.json),
-    // y cómo busca Claude (datos/como-buscamos.json)
-    async function deDatos(nombre) {
-      try { return JSON.parse(await texto(datos, nombre)); } catch (e) {
-        if (e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError')) throw new Error(`Falta el archivo datos/${nombre}.`);
-        if (e instanceof SyntaxError) throw new Error(`El archivo datos/${nombre} está roto: no se puede leer.`);
-        throw new Error(`No se ha podido leer el archivo datos/${nombre} (${NO_SE_LEE}). Espera un poco y pulsa «Abrir los datos» otra vez.`);
-      }
-    }
-    const REF = 'marcas-de-referencia.json', REGLAS = 'como-buscamos.json';
-    const referencia = await deDatos(REF);
-    const reglas = await deDatos(REGLAS);
+    // Las marcas de referencia y el precio mínimo (datos/marcas-de-referencia.json), y cómo busca Claude (datos/como-buscamos.json)
+    const deDatos = n => {
+      const x = textos.get(n);
+      if (!x) throw new Error(`Falta el archivo datos/${n}.`);
+      try { return JSON.parse(x.t); } catch (e) { throw new Error(`El archivo datos/${n} está roto: no se puede leer.`); }
+    };
+    const referencia = deDatos(REF), reglas = deDatos(REGLAS);
     // Las ideas (datos/ideas.json): si no está, no hay ideas; si no se entiende o Drive aún no la ha bajado, lo dice «💡 Ideas»
     // (cada cosa con su aviso) y lo demás se abre igual
+    const xi = textos.get(IDEAS);
     let ideas = null;
-    try { ideas = JSON.parse(await texto(datos, 'ideas.json')); } catch (e) {
-      ideas = e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError') ? null : e instanceof SyntaxError ? { roto: true } : { no_se_lee: true };
-    }
-
-    // Los cambios: datos/cambios/<persona>/<archivo>.json. Lo que esté en otro sitio no se lee, y se avisa.
-    const cambios = [], avisos = [];
-    const ignorado = (donde) => avisos.push({ que: 'fuera_de_sitio', texto: `${donde} no está en la carpeta de una persona (datos/cambios/<persona>/): no se lee.` });
-    const dirCambios = await hijo(datos, 'cambios');
-    const porLeer = [];
-    if (dirCambios) {
-      for await (const [persona, d] of dirCambios.entries()) {
-        if (persona.startsWith('.')) continue;   // archivos ocultos del sistema
-        if (d.kind !== 'directory') { if (persona.toLowerCase().endsWith('.json')) ignorado(`El archivo datos/cambios/${persona}`); continue; }
-        for await (const [archivo, f] of d.entries()) {
-          if (archivo.startsWith('.')) continue;
-          if (f.kind !== 'file') { ignorado(`La carpeta datos/cambios/${persona}/${archivo}`); continue; }
-          if (!archivo.toLowerCase().endsWith('.json')) continue;
-          porLeer.push({ persona, archivo, f });
-        }
-      }
-    }
-    cambios.push(...await leerALaVez(porLeer));
+    if (xi && xi.no_se_lee) ideas = { no_se_lee: true };
+    else if (xi) try { ideas = JSON.parse(xi.t); } catch (e) { ideas = { roto: true }; }
     return {
-      nombre: carpeta.name,
+      nombre,
       base: {
         tiendas: (leido['tiendas.json'] || {}).tiendas,
         agentes: (leido['agentes.json'] || {}).agentes,
@@ -164,6 +145,136 @@
       cambios,
       avisos,
     };
+  }
+
+  /* Lee la base y los cambios de cada persona. «antes»: lo leído la otra vez (de la copia de este ordenador, o null):
+     lo que no ha cambiado no se vuelve a leer. Todo se lee a la vez (la base, y los cambios de 16 en 16).
+     Devuelve {base: {tiendas, agentes, paises, ajustes, referencia, reglas, ideas}, cambios: [{persona, archivo, texto, m} o {persona, archivo, error}],
+     avisos: [{que, texto}], nombre, archivos (los textos de todo, para la copia), nuevos (cuántos archivos se han leído de verdad),
+     igual (true si no ha cambiado nada desde «antes»)}.
+     Si falta, está roto o no se puede leer un archivo de la base, lanza un error que dice cuál: sin la base no hay cuadro.
+     Un archivo de cambios que no se puede leer no para el cuadro: va con su error y sale en los avisos. */
+  async function leer(carpeta, antes) {
+    const datos = await carpetaDatos(carpeta);
+    const base = await hijo(datos, 'base');
+    const archivos = new Map();
+    let nuevos = 0;
+    // La base y lo de datos/, a la vez
+    const uno = async (dir, nombre, clave, siFalta) => {
+      let fh;
+      try { fh = await dir.getFileHandle(nombre); } catch (e) {
+        if (e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError')) { if (siFalta) return siFalta(); throw new Error(`Falta el archivo datos/${clave}.`); }
+        throw new Error(`No se ha podido leer el archivo datos/${clave} (${NO_SE_LEE}). Espera un poco y pulsa «Abrir los datos» otra vez.`);
+      }
+      let r;
+      try { r = await leerSiCambio(fh, antes && antes.get(clave)); } catch (e) {
+        if (siFalta) { archivos.set(clave, { no_se_lee: true }); return; }
+        throw new Error(`No se ha podido leer el archivo datos/${clave} (${NO_SE_LEE}). Espera un poco y pulsa «Abrir los datos» otra vez.`);
+      }
+      if (r.nuevo) nuevos++;
+      archivos.set(clave, { m: r.m, s: r.s, t: r.t });
+    };
+    // Las claves se ponen en orden antes de leer (el mapa sale siempre igual, lea lo que lea antes)
+    const fijos = BASE.map(n => 'base/' + n).concat(DE_DATOS);
+    fijos.forEach(k => archivos.set(k, null));
+    await Promise.all(BASE.map(n => uno(base, n, 'base/' + n))
+      .concat(DE_DATOS.map(n => uno(datos, n, n)))
+      .concat([uno(datos, IDEAS, IDEAS, () => null)]));
+
+    // Los cambios: datos/cambios/<persona>/<archivo>.json. Lo que esté en otro sitio no se lee, y se avisa.
+    // Las carpetas de las personas se miran a la vez; los archivos salen en el orden de las carpetas.
+    const avisos = [];
+    const ignorado = (donde) => avisos.push({ que: 'fuera_de_sitio', texto: `${donde} no está en la carpeta de una persona (datos/cambios/<persona>/): no se lee.` });
+    const dirCambios = await hijo(datos, 'cambios');
+    const porPersona = [];
+    if (dirCambios) {
+      for await (const [persona, d] of dirCambios.entries()) {
+        if (persona.startsWith('.')) continue;   // archivos ocultos del sistema
+        if (d.kind !== 'directory') { if (persona.toLowerCase().endsWith('.json')) ignorado(`El archivo datos/cambios/${persona}`); continue; }
+        porPersona.push((async () => {
+          const l = [], fuera = [];
+          for await (const [archivo, f] of d.entries()) {
+            if (archivo.startsWith('.')) continue;
+            if (f.kind !== 'file') { fuera.push(`La carpeta datos/cambios/${persona}/${archivo}`); continue; }
+            if (!archivo.toLowerCase().endsWith('.json')) continue;
+            l.push({ persona, archivo, f });
+          }
+          return { l, fuera };
+        })());
+      }
+    }
+    const porLeer = [];
+    for (const { l, fuera } of await Promise.all(porPersona)) { porLeer.push(...l); fuera.forEach(ignorado); }
+    const r = await leerALaVez(porLeer, antes, archivos);
+    nuevos += r.nuevos;
+    for (const k of fijos) if (archivos.get(k) === null) archivos.delete(k);
+    // ¿Igual que la otra vez? Ningún archivo leído de nuevo, y los mismos archivos (ni uno más ni uno menos)
+    const igual = !!antes && nuevos === 0 && !r.leidos.some(c => c.error) && antes.size === archivos.size && [...archivos.keys()].every(k => antes.has(k));
+    return Object.assign(armar(carpeta.name, archivos, r.leidos, avisos), { archivos, nuevos, igual });
+  }
+
+  /* ── La copia de este ordenador ──
+     Lo último que se leyó de la carpeta se guarda en el propio Chrome (IndexedDB, en una base aparte), para que el cuadro
+     se abra al momento con ello mientras mira en Drive si hay algo nuevo. Solo se usa con la misma carpeta. Si Chrome no
+     deja guardarla, el cuadro funciona igual (lee de Drive cada vez). */
+  const BD_COPIA = 'puntos-de-venta-pedro-garcia-copia', ALMACEN_COPIA = 'copia';
+  function abrirCopia() {
+    return new Promise((ok, mal) => {
+      const r = indexedDB.open(BD_COPIA, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(ALMACEN_COPIA);
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => mal(r.error);
+      r.onblocked = () => mal(new Error('bloqueada'));
+    });
+  }
+  // {carpeta, archivos, avisos, leida_el} de la carpeta «carpeta», o null (si no hay, es de otra carpeta, o no se entiende)
+  async function copia(carpeta) {
+    try {
+      const bd = await abrirCopia();
+      const c = await new Promise((ok, mal) => {
+        const r = bd.transaction(ALMACEN_COPIA).objectStore(ALMACEN_COPIA).get(CLAVE);
+        r.onsuccess = () => ok(r.result || null);
+        r.onerror = () => mal(r.error);
+      });
+      bd.close();
+      if (!c || !(c.archivos instanceof Map) || !c.carpeta || !carpeta || !await c.carpeta.isSameEntry(carpeta)) return null;
+      return c;
+    } catch (e) { return null; }
+  }
+  // Lo que usa la página, desde la copia (como leer); null si la copia no sirve
+  function desdeCopia(c) {
+    try {
+      const cambios = [];
+      for (const [k, x] of c.archivos) {
+        if (!k.startsWith(CAMBIOS)) continue;
+        const resto = k.slice(CAMBIOS.length), i = resto.indexOf('/');
+        cambios.push({ persona: resto.slice(0, i), archivo: resto.slice(i + 1), texto: x.t, m: x.m });
+      }
+      return Object.assign(armar(c.carpeta.name, c.archivos, cambios, Array.isArray(c.avisos) ? c.avisos : []), { archivos: c.archivos });
+    } catch (e) { return null; }
+  }
+  // Guarda lo leído de la carpeta (lo que no se ha podido leer no se guarda: la próxima vez se lee). Devuelve si se ha podido.
+  async function guardarCopia(carpeta, l) {
+    try {
+      const archivos = new Map([...l.archivos].filter(([, x]) => x && typeof x.t === 'string'));
+      const bd = await abrirCopia();
+      await new Promise((ok, mal) => {
+        const t = bd.transaction(ALMACEN_COPIA, 'readwrite');
+        t.objectStore(ALMACEN_COPIA).put({ carpeta, archivos, avisos: l.avisos, leida_el: new Date().toISOString() }, CLAVE);
+        t.oncomplete = ok;
+        t.onerror = () => mal(t.error);
+        t.onabort = () => mal(t.error);
+      });
+      bd.close();
+      return true;
+    } catch (e) { return false; }
+  }
+  async function olvidarCopia() {
+    try {
+      const bd = await abrirCopia();
+      await new Promise(ok => { const t = bd.transaction(ALMACEN_COPIA, 'readwrite'); t.objectStore(ALMACEN_COPIA).delete(CLAVE); t.oncomplete = ok; t.onerror = ok; });
+      bd.close();
+    } catch (e) { /* no había copia */ }
   }
 
   /* Escribe un cambio nuevo: datos/cambios/<persona>/<archivo>. Cada persona escribe solo en su carpeta, y cada
@@ -202,7 +313,30 @@
         nuevos.push({ persona, archivo, f });
       }
     }
-    return (await leerALaVez(nuevos)).filter(c => !c.error);   // el que no se lee (aún bajando) se lee la próxima vez
+    return (await leerALaVez(nuevos)).leidos.filter(c => !c.error);   // el que no se lee (aún bajando) se lee la próxima vez
+  }
+
+  /* El diario de una persona (Logica.planDelDiario dice qué hacer): escribe el diario nuevo, lo vuelve a leer y, si no
+     dice exactamente lo mismo, lo quita (nada se ha borrado todavía). Los archivos de «borrar» ya van, iguales, dentro
+     de un diario que lleva un día en Drive. Solo en la carpeta de la persona que apunta. Devuelve lo que se ha hecho. */
+  async function hacerDiario(carpeta, persona, plan) {
+    const hecho = { escrito: null, borrados: 0 };
+    if (!nombreQueVale(persona) || !plan) return hecho;
+    const datos = await carpetaDatos(carpeta);
+    const dir = await (await datos.getDirectoryHandle('cambios')).getDirectoryHandle(persona);
+    for (const a of plan.borrar || []) {
+      if (!/^[^\\/:*?"<>|]+\.json$/.test(a)) continue;
+      try { await dir.removeEntry(a); hecho.borrados++; } catch (e) { /* ya no estaba, o Drive lo tiene abierto: la próxima vez */ }
+    }
+    if (plan.escribir) {
+      const { archivo, texto: t } = plan.escribir;
+      await escribir(carpeta, persona, archivo, t);
+      let igual = false;
+      try { igual = (await (await dir.getFileHandle(archivo)).getFile().then(f => f.text())) === t; } catch (e) { /* se mira abajo */ }
+      if (!igual) { try { await dir.removeEntry(archivo); } catch (e) { /* no estaba */ } throw new Error('El diario no se ha escrito bien: se ha quitado.'); }
+      hecho.escrito = archivo;
+    }
+    return hecho;
   }
 
   /* Una foto de una tienda: datos/fotos/<id de la tienda>/<archivo>. Devuelve el archivo (File), o null si no está
@@ -217,5 +351,6 @@
     } catch (e) { return null; }
   }
 
-  raiz.Carpeta = { puede, recordada, recordar, olvidar, permiso, elegir, leer, escribir, cambiosNuevos, foto, nombreQueVale, CarpetaEquivocada, NO_SE_LEE };
+  raiz.Carpeta = { puede, recordada, recordar, olvidar, permiso, elegir, leer, escribir, cambiosNuevos, foto, nombreQueVale, CarpetaEquivocada, NO_SE_LEE,
+    copia, desdeCopia, guardarCopia, olvidarCopia, hacerDiario };
 })(this);

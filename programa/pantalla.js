@@ -24,6 +24,10 @@
   let D = null;          // los datos ya juntados
   let leido = null;      // lo leído de la carpeta (la base y los cambios), para volver a juntar al apuntar algo
   let carpeta = null;    // la carpeta elegida
+  let leidoDe = null;    // la carpeta de la que es «leido» (para leer después solo lo que ha cambiado)
+  /* ¿Lo que se ve es lo último del Drive? Al abrir, el cuadro enseña al momento la copia guardada en este ordenador
+     y mira en Drive si hay algo nuevo: mientras, «comprobando»; luego, «al día». Sin comprobar no se apunta nada. */
+  let alDia = false, comprobando = false, faltan = 0;   // faltan: archivos de cambios que Drive aún bajaba al leer
   // «Solo para mirar» (en el ordenador de quien lo preparó): cuadro.html?mirar abre los datos que ha dejado preparados
   // «node programa/comprobar.js para-mirar» en trabajo/para-mirar/datos.js, sin carpeta. Ahí no se apunta nada.
   const EN_LA_WEB = /^https?:$/.test(location.protocol);   // abierto desde su dirección web, no como archivo del ordenador
@@ -119,16 +123,16 @@
      Solo cuentan los cambios que entran, y no se sigue una fecha de más de 10 minutos por delante de ahora: un
      ordenador con el reloj adelantado (o un cambio con «2099») no arrastra a todos los que vienen detrás. */
   const ADELANTO_MAX = 10 * 60 * 1000;
-  let fechaMax = { n: -1, ms: 0 };
+  let fechaMax = { de: null, n: -1, ms: 0 };
   function ultimaFechaLeida(malos) {
-    if (fechaMax.n !== leido.cambios.length) {
+    if (fechaMax.de !== leido.cambios || fechaMax.n !== leido.cambios.length) {
       const tope = Date.now() + ADELANTO_MAX;
       let ms = 0;
       for (const a of leido.cambios) {
         if (malos.has(a.persona + '/' + a.archivo)) continue;
         try { const f = Date.parse(JSON.parse(L_.sinBom(a.texto)).fecha); if (f > ms && f <= tope) ms = f; } catch (e) { /* roto: ya avisa */ }
       }
-      fechaMax = { n: leido.cambios.length, ms };
+      fechaMax = { de: leido.cambios, n: leido.cambios.length, ms };
     }
     return fechaMax.ms;
   }
@@ -138,6 +142,8 @@
     if (mirando || PARA_MIRAR) throw new SoloMirar('Solo para mirar: aquí no se apunta nada.');
     const yo = quienSoy();
     if (!yo) { pideQuien(); throw new SinPersona('Antes de apuntar nada, elige arriba quién eres («Apuntas como»).'); }
+    // Con la copia de este ordenador sin comprobar, un cambio podría ir contra algo que en Drive ya es distinto
+    if (!alDia) throw new SinPersona(comprobando ? 'Espera un momento: el cuadro está mirando lo último del Drive.' : `Antes de apuntar, pulsa «${VOLVER_A_LEER}» arriba: el cuadro mira lo último del Drive.`);
     if (guardando) throw new Ocupado();   // un doble clic: el primero ya está guardando
     guardando = true;
     try { return await apuntarYa(yo, que, datos, queDice); } finally { guardando = false; }
@@ -145,9 +151,15 @@
   async function apuntarYa(yo, que, datos, queDice) {
     // Antes de nada, lo que Drive haya bajado desde que se abrió: el cambio se prueba con lo que hay ahora
     // (si otra persona acaba de meter la misma tienda, esta no se mete otra vez)
-    const llegados = await C_.cambiosNuevos(carpeta, new Set(leido.cambios.map(a => a.persona + '/' + a.archivo)));
+    // (los que al leer no se pudieron leer, porque Drive aún los bajaba, se vuelven a probar ahora)
+    const clave = a => a.persona + '/' + a.archivo;
+    const llegados = await C_.cambiosNuevos(carpeta, new Set(leido.cambios.filter(a => !a.error).map(clave)));
     let ahora = D;
-    if (llegados.length) { leido.cambios.push(...llegados); ahora = L_.juntar(leido.base, leido.cambios); }
+    if (llegados.length) {
+      const ya = new Set(llegados.map(clave));
+      leido.cambios = leido.cambios.filter(a => !(a.error && ya.has(clave(a)))).concat(llegados);
+      ahora = L_.juntar(leido.base, leido.cambios);
+    }
     const malos = new Set(ahora.avisos.map(a => a.archivo).filter(Boolean));
     const fecha = ahoraIso(new Date(Math.max(Date.now(), ultimaFechaLeida(malos) + 1)));
     const cambio = Object.assign({ formato: 1, id: idNuevo(que), fecha, quien: yo, que }, datos);
@@ -257,6 +269,8 @@
       el.textContent = LEYENDO;
       ['#abrir-datos', '#otra-carpeta', '#releer', '#cambiar-carpeta'].forEach(x => { const b = $(x); if (b) b.disabled = si; });
       const v = $('#releer'); if (v) v.textContent = si ? '⏳ Leyendo…' : VOLVER_A_LEER;
+      comprobando = si;
+      pintaAlDia();
     };
     pon(true);
     // Si el cuadro ya está abierto (al volver a leer o cambiar de carpeta), lo de «Leyendo» no se ve: se dice arriba
@@ -290,9 +304,49 @@
     carpeta = C_.puede() ? await C_.recordada() : null;
     pintaAbrir();
     $('#abrir-datos').onclick = () => pulsarAbrir();
-    if (carpeta) {
-      try { if (await C_.permiso(carpeta, false) === 'granted') await leyendo(() => cargar(false)); } catch (e) { /* se abre con el botón */ }
+    if (!carpeta) return;
+    // Al momento, la copia de este ordenador (si es de esta carpeta); luego se mira en Drive lo que ha cambiado
+    const c = await C_.copia(carpeta);
+    const l = c && C_.desdeCopia(c);
+    let p = 'prompt';
+    try { p = await C_.permiso(carpeta, false); } catch (e) { /* se abre con el botón */ }
+    if (l && !L_.fallaBase(l.base)) {
+      leido = l; leidoDe = carpeta; alDia = false;
+      comprobando = p === 'granted';   // la copia sale ya con «comprobando el Drive…» (no un instante «sin comprobar»)
+      const de = new Date(c.leida_el);
+      datosJuntos(L_.juntar(leido.base, leido.cambios), isNaN(de) ? new Date() : de);
+      if (est.ficha && !porId(est.ficha)) est.ficha = null;
+      $('#v-abrir').hidden = true;
+      $('#pestanas').hidden = false;
+      ir(est.vista);
     }
+    if (p === 'granted') return comprobar();
+    pintaAlDia();   // con la copia a la vista y sin permiso todavía: «sin comprobar», y el botón de volver a leer lo pide
+  }
+  /* Mira en Drive lo que ha cambiado (con «pedir», Chrome pregunta por el permiso si hace falta: solo tras pulsar un botón).
+     Si falla con la copia a la vista, se queda la copia y se dice; si no, como siempre. */
+  async function comprobar(pedir) {
+    try {
+      if (await C_.permiso(carpeta, !!pedir) !== 'granted') {
+        comprobando = false; pintaAlDia();
+        if (pedir) avisar(`⚠ Chrome no ha dejado mirar la carpeta. Pulsa «${VOLVER_A_LEER}» y, cuando Chrome pregunte, pulsa «Permitir», no «No permitir». Si Chrome ya no pregunta nada, cierra el cuadro y vuelve a abrirlo.`, true);
+        return;
+      }
+      await leyendo(() => cargar(false));
+    } catch (e) {
+      comprobando = false;
+      if (D && !alDia) { pintaAlDia(true); if (pedir) avisar('⚠ No se ha podido mirar el Drive: ' + ((e && e.message) || 'no se ha podido leer la carpeta.') + ' Lo que ves es la copia de este ordenador.', true); }
+      else mostrarFallo(e);
+    }
+  }
+  // El aviso de arriba: «comprobando el Drive…», «al día» o «sin comprobar» (fallo: no se ha podido mirar)
+  function pintaAlDia(fallo) {
+    const el = $('#al-dia');
+    if (!el) return;
+    el.textContent = comprobando ? '🔄 comprobando el Drive…' : alDia && faltan ? `⚠ ${plural(faltan, 'archivo aún bajando', 'archivos aún bajando')}: pulsa «${VOLVER_A_LEER}»`
+      : alDia ? '✅ al día' : fallo ? '⚠ no se ha podido mirar el Drive' : `⚠ sin comprobar: pulsa «${VOLVER_A_LEER}»`;
+    el.title = comprobando ? '' : alDia && faltan ? 'Drive aún está bajando algún cambio a este ordenador: lo que falta no se ve todavía. Espera un poco y vuelve a leer.'
+      : alDia ? '' : 'Lo que ves es la copia guardada en este ordenador la última vez. Para apuntar, el cuadro tiene que mirar antes lo último del Drive.';
   }
   async function pulsarAbrir() {
     errorAbrir('');
@@ -379,22 +433,54 @@
     });
   }
   async function cargar(recordarla) {
-    const l = await C_.leer(carpeta);
+    // Lo ya leído de esta misma carpeta (de la copia o de la otra vez): lo que no ha cambiado no se vuelve a leer
+    let antes = null;
+    try { if (leido && leido.archivos && leidoDe && await leidoDe.isSameEntry(carpeta)) antes = leido.archivos; } catch (e) { /* se lee todo */ }
+    const yaSeVe = !!D && !$('#pestanas').hidden;
+    const l = await C_.leer(carpeta, antes);
     const falla = L_.fallaBase(l.base);
     if (falla) throw new Error(falla);
-    leido = l;
-    datosJuntos(L_.juntar(leido.base, leido.cambios), new Date());
     if (recordarla) await C_.recordar(carpeta);
-    if (est.ficha && !porId(est.ficha)) est.ficha = null;
-    $('#v-abrir').hidden = true;
-    $('#pestanas').hidden = false;
+    if (l.igual && yaSeVe && leido) {
+      // Nada nuevo en Drive: lo que se ve ya es lo último (no se vuelve a pintar: nada se mueve)
+      leido.archivos = l.archivos;
+      D.leidoA = new Date();
+    } else {
+      leido = l;
+      datosJuntos(L_.juntar(leido.base, leido.cambios), new Date());
+      if (est.ficha && !porId(est.ficha)) est.ficha = null;
+      $('#v-abrir').hidden = true;
+      $('#pestanas').hidden = false;
+      if (yaSeVe) repintar(); else ir(est.vista);
+    }
+    leidoDe = carpeta;
+    alDia = true;
+    faltan = l.cambios.filter(a => a.error).length;   // si Drive aún baja algún cambio, se dice (y al apuntar se vuelve a probar)
     pintaEstado();
-    ir(est.vista);
+    despuesDeLeer(l);
+  }
+  /* Después de leer, sin que se note: se guarda la copia para abrir al momento la próxima vez, y, si quien apunta ha
+     pasado de 50 cambios sueltos, se juntan en su diario (Logica.planDelDiario). Si algo falla, no pasa nada: la
+     próxima vez se vuelve a probar. Las carpetas de la preparación no se tocan (son historial). Un diario cada vez. */
+  let haciendoDiario = false;
+  function despuesDeLeer(l) {
+    const c = carpeta;
+    setTimeout(async () => {
+      await C_.guardarCopia(c, l);
+      const yo = quienSoy();
+      const prep = D && D.ajustes && Array.isArray(D.ajustes.de_la_preparacion) ? D.ajustes.de_la_preparacion : [];
+      if (!yo || c !== carpeta || prep.includes(yo) || haciendoDiario) return;
+      haciendoDiario = true;
+      try {
+        const plan = L_.planDelDiario(yo, l.cambios.filter(a => a.persona === yo && !a.error), Date.now());
+        if (plan.escribir || plan.borrar.length) await C_.hacerDiario(c, yo, plan);
+      } catch (e) { /* la próxima vez */ } finally { haciendoDiario = false; }
+    }, 0);
   }
   function datosJuntos(j, leidoA) {
     L_.conNombresQueSeVen(j);   // lo de la preparación inicial, con su nombre neutro
     j.avisos = (leido.avisos || []).concat(j.avisos);
-    D = Object.assign(j, { campana: j.ajustes.campana_actual, nombre: leido.nombre, leidoA: leidoA || (D && D.leidoA) || new Date(), nCambios: leido.cambios.length });
+    D = Object.assign(j, { campana: j.ajustes.campana_actual, nombre: leido.nombre, leidoA: leidoA || (D && D.leidoA) || new Date(), nCambios: j.leidos });
     memo = { compra: new Map(), cerca: new Map() };
     if (leidoA) olvidarFotos();   // al volver a leer la carpeta, las fotos se vuelven a leer también
     pintaEstado();
@@ -411,10 +497,12 @@
         + (/[?&]fallo(&|=|$)/.test(location.search) ? `<span class="fallo-mirar">⚠ <b>Hoy no se ha podido leer la carpeta</b>: es lo leído la última vez. Díselo a Claude.</span>` : '');
     } else {
       el.innerHTML = `<span>📁 <b>«${esc(D.nombre)}»</b> · datos del ${esc(fechaCorta(D.ajustes.datos_leidos_el))}`
-        + ` · ${plural(D.aplicados, 'cambio apuntado', 'cambios apuntados')} · abierta a las ${hora}</span>`
+        + ` · ${plural(D.aplicados, 'cambio apuntado', 'cambios apuntados')} · ${alDia ? 'leída a' : 'copia de'} las ${hora}</span>`
+        + `<span class="al-dia" id="al-dia" role="status"></span>`
         + `<button class="mini" id="releer">${VOLVER_A_LEER}</button><button class="mini" id="cambiar-carpeta">${USAR_OTRA}</button>`
         + `<label class="quien${yo ? '' : ' falta'}">✍ Apuntas como <select id="quien-soy"><option value="">— elige quién eres —</option>${personas().map(p => `<option ${p === yo ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>`;
-      $('#releer').onclick = async () => { try { await leyendo(() => cargar(false)); } catch (e) { mostrarFallo(e); } };
+      $('#releer').onclick = () => comprobar(true);
+      pintaAlDia();
       // Si no se elige otra, sigue la de antes, y se dice por qué
       $('#cambiar-carpeta').onclick = async () => { try { if (!await elegirYCargar()) avisar('⚠ ' + noSeElige('No se ha cambiado la carpeta: sigue la de antes.', USAR_OTRA), true); } catch (e) { mostrarFallo(e); } };
       $('#quien-soy').onchange = e => {

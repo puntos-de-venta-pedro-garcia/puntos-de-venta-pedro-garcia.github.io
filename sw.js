@@ -8,7 +8,7 @@
    (lo pone pruebas/preparar-la-publicacion.py), así nunca se mezcla un archivo de una versión con otro de otra. */
 'use strict';
 const PREFIJO = 'puntos-de-venta-pedro-garcia-programa-';
-const COPIA = 'puntos-de-venta-pedro-garcia-programa-73ff132d254c';
+const COPIA = 'puntos-de-venta-pedro-garcia-programa-002e99ac1384';
 const VERSION = COPIA.slice(PREFIJO.length);
 const PROGRAMA = [
   'cuadro.html',
