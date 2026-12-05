@@ -91,6 +91,12 @@
 
   // ════════════════ Quién apunta y cómo se apunta un cambio ════════════════
   const GUARDA_PERSONA = 'puntos-de-venta-pedro-garcia:persona';
+  /* Hasta que el cuadro sabe qué enseñar (la copia de este ordenador o «Abrir los datos»), lo de abajo no se ve
+     (cuadro.css, «html:not(.listo)»): así, cuando sale la copia, nada salta. Solo en un Chrome que ya guardó la copia;
+     si no, se ve al momento. Y si algo fallara, la hoja de estilos lo enseña igual a los 2 s. */
+  const GUARDA_HAY_COPIA = 'puntos-de-venta-pedro-garcia:hay-copia';
+  const listo = () => document.documentElement.classList.add('listo');
+  try { if (!localStorage.getItem(GUARDA_HAY_COPIA)) listo(); } catch (e) { listo(); }
   // Solo los nombres que valen para una carpeta en Windows y en Mac (sin «:», sin espacio ni punto al final…)
   /* Quien tiene la carpeta ahora, antes de pasarla, en ESTE Chrome: lo pone su icono del escritorio, «Puntos de venta Pedro García», con «?dueno=Nombre» en la
      dirección («?dueno=» lo quita). Se guarda en el Chrome y no en la carpeta: al pasar la carpeta, no viaja. */
@@ -298,13 +304,13 @@
   }
   async function arranque() {
     $('#logo').innerHTML = D_.logo();
-    if (PARA_MIRAR) return abrirParaMirar();
+    if (PARA_MIRAR) { listo(); return abrirParaMirar(); }
     // Desde la web, el programa se guarda en el ordenador (sw.js) para que el cuadro se abra sin internet. Los datos, no: siguen en Drive.
     if (EN_LA_WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* sin copia: se abre igual con internet */ });
     carpeta = C_.puede() ? await C_.recordada() : null;
     pintaAbrir();
     $('#abrir-datos').onclick = () => pulsarAbrir();
-    if (!carpeta) return;
+    if (!carpeta) { listo(); return; }
     // Al momento, la copia de este ordenador (si es de esta carpeta); luego se mira en Drive lo que ha cambiado
     const c = await C_.copia(carpeta);
     const l = c && C_.desdeCopia(c);
@@ -320,6 +326,7 @@
       $('#pestanas').hidden = false;
       ir(est.vista);
     }
+    listo();
     if (p === 'granted') return comprobar();
     pintaAlDia();   // con la copia a la vista y sin permiso todavía: «sin comprobar», y el botón de volver a leer lo pide
   }
@@ -466,7 +473,7 @@
   function despuesDeLeer(l) {
     const c = carpeta;
     setTimeout(async () => {
-      await C_.guardarCopia(c, l);
+      if (await C_.guardarCopia(c, l)) { try { localStorage.setItem(GUARDA_HAY_COPIA, '1'); } catch (e) { /* se ve al momento, sin esperar */ } }
       const yo = quienSoy();
       const prep = D && D.ajustes && Array.isArray(D.ajustes.de_la_preparacion) ? D.ajustes.de_la_preparacion : [];
       if (!yo || c !== carpeta || prep.includes(yo) || haciendoDiario) return;
