@@ -35,7 +35,7 @@
 
   // ── Fechas y números ──
   const NO_SALE = '⚠️ No sale en la web de Pedro García como punto de venta';
-  const fechaCorta = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+  const fechaCorta = L_.fechaCorta;
   const fechaDe = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
   const eur = v => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
   const plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
@@ -88,7 +88,7 @@
   // ════════════════ Quién apunta y cómo se apunta un cambio ════════════════
   const GUARDA_PERSONA = 'puntos-de-venta-pedro-garcia:persona';
   // Solo los nombres que valen para una carpeta en Windows y en Mac (sin «:», sin espacio ni punto al final…)
-  /* Quien tiene la carpeta ahora, antes de pasarla, en ESTE Chrome: lo pone su icono «para apuntar», con «?dueno=Nombre» en la
+  /* Quien tiene la carpeta ahora, antes de pasarla, en ESTE Chrome: lo pone su icono del escritorio, «Puntos de venta Pedro García», con «?dueno=Nombre» en la
      dirección («?dueno=» lo quita). Se guarda en el Chrome y no en la carpeta: al pasar la carpeta, no viaja. */
   const GUARDA_DUENO = 'puntos-de-venta-pedro-garcia:dueno';
   const dueno = (() => {
@@ -357,7 +357,7 @@
       ['#pestanas', '#estado-datos', '#tarjetas', '#avisos-datos', ...VISTAS.map(v => '#v-' + v)].forEach(s => { $(s).hidden = true; });
       $('#v-abrir').hidden = false;
       $('#abrir-texto').innerHTML = '<p>👀 <b>Solo para mirar.</b> Los datos no se han podido preparar.</p>'
-        + '<p>Cierra esta ventana y vuelve a abrir el icono <b>«Puntos de venta Pedro García (para mirar)»</b>. Si sigue igual, díselo a Claude.</p>';
+        + '<p>Cierra esta ventana y díselo a Claude: te lo vuelve a preparar.</p>';
     }
   }
   // Todo lo que apunta algo (botones, casillas y campos de escribir): apagado, con «Solo para mirar».
@@ -407,7 +407,7 @@
     if (mirando) {
       el.innerHTML = `<span class="solo-mirar-cab">👀 <b>Solo para mirar</b>: aquí no se apunta nada.</span>`
         + `<span>📁 <b>«${esc(D.nombre)}»</b>${mirandoOtra ? ' (Google Drive)' : ''} · ${plural(D.aplicados, 'cambio apuntado', 'cambios apuntados')}`
-        + ` · leído el ${esc(fechaDe(D.leidoA.toISOString()))} a las ${hora}. Para verlo al día, cierra y vuelve a abrir el icono.</span>`
+        + ` · leído el ${esc(fechaDe(D.leidoA.toISOString()))} a las ${hora}. Para verlo al día, cierra y pídele a Claude que lo vuelva a abrir.</span>`
         + (/[?&]fallo(&|=|$)/.test(location.search) ? `<span class="fallo-mirar">⚠ <b>Hoy no se ha podido leer la carpeta</b>: es lo leído la última vez. Díselo a Claude.</span>` : '');
     } else {
       el.innerHTML = `<span>📁 <b>«${esc(D.nombre)}»</b> · datos del ${esc(fechaCorta(D.ajustes.datos_leidos_el))}`
@@ -431,7 +431,7 @@
     if (D.avisos.length) {
       // Lo que no se ha podido leer, y aparte las tiendas que se parecen (no son un fallo: hay que mirarlas)
       const PARECEN = ['se_parece'];
-      const malos = D.avisos.filter(a => !PARECEN.includes(a.que) && a.que !== 'ya_es_punto_de_venta'), pare = D.avisos.filter(a => PARECEN.includes(a.que));
+      const malos = D.avisos.filter(a => !PARECEN.includes(a.que) && a.que !== 'ya_es_punto_de_venta' && a.que !== 'quitada'), pare = D.avisos.filter(a => PARECEN.includes(a.que));
       const yaEs = D.avisos.filter(a => a.que === 'ya_es_punto_de_venta');
       const lista = l => `<ul>${l.slice(0, 20).map(a => `<li>${esc(a.texto)}${a.tiendas ? ' ' + a.tiendas.map(id => porId(id)).filter(Boolean).map(t => `<button class="mini" data-ficha="${esc(t.id)}" data-desde="mapa">${esc(t.nombre)}</button>`).join(' ') : ''}</li>`).join('')}</ul>${l.length > 20 ? `<p class="nota">Y ${l.length - 20} más.</p>` : ''}`;
       av.innerHTML = (malos.length ? `⚠ <b>${plural(malos.length, 'cosa de los datos no se ha podido leer', 'cosas de los datos no se han podido leer')}.</b> Lo demás sale bien. Díselo a Claude: «mira los avisos del cuadro».${lista(malos)}` : '')
@@ -749,7 +749,7 @@
     const c = L_.cerrada(t) ? { ultima: c0.ultima, nivel: '' } : c0;   // cerrada: lo de comprar ya no cuenta
     let dat, der;
     if (t.origen === 'propia') dat = esc(t.direccion);
-    else if (t.origen === 'pasarela') { const p = (t.pasarela && t.pasarela.pedidos) || 0; dat = `${esc(t.ciudad)}, ${esc(t.pais)} · ${plural(p, 'pedido', 'pedidos')} de Pedro García`; }
+    else if (t.origen === 'pasarela') { const p = L_.temporadasConCompra(t); dat = `${esc(t.ciudad)}, ${esc(t.pais)} · ${p ? `compró Pedro García en ${plural(p, 'temporada', 'temporadas')}` : 'aún sin compras de Pedro García'}`; }
     else if (t.tipo === 'punto_de_venta') dat = `${t.direccion ? esc(t.direccion) + ' · ' : ''}${esc(t.ciudad)}, ${esc(t.pais)}`;
     else dat = `${esc(t.ciudad)}, ${esc(t.pais)}${t.vende ? ' · ' + esc(t.vende) : ''}${typeof t.precio_zapato === 'number' ? ' · zapato a ' + eur(t.precio_zapato) : ''}`;
     if (t.farfetch) dat += ' · 🛍 Vende en Farfetch';
@@ -1007,13 +1007,14 @@
     const otras = D.tiendas.filter(o => o.de_cliente === t.id);
     return `<article class="ficha">${cabeza(t, 'Aquí irá la foto de la tienda')}
       <div class="dato"><span>📍</span><span>${t.direccion ? esc(t.direccion) + '<br>' : ''}<b>${esc(t.ciudad)}, ${esc(t.pais)}</b>${t.sitio_exacto === false ? '<br><span class="nota">En el mapa sale en el centro de la ciudad: falta su dirección exacta.</span>' : enMaps(t)}</span></div>
-      <div class="dato"><span>🧾</span><span><b>${p.pedidos || 0}</b> ${(p.pedidos || 0) === 1 ? 'pedido' : 'pedidos'} de Pedro García${c.ultima ? ` · última temporada que compró: <b>${esc(tempNombre(c.ultima))}</b>` : ''}</span></div>
+      <div class="dato"><span>🧾</span><span>${L_.temporadasConCompra(t) ? `Compró Pedro García en <b>${L_.temporadasConCompra(t)}</b> ${L_.temporadasConCompra(t) === 1 ? 'temporada' : 'temporadas'}` : 'Aún sin compras de Pedro García'}${c.ultima ? ` · última temporada que compró: <b>${esc(tempNombre(c.ultima))}</b>` : ''}</span></div>
+
       ${t.instagram ? `<div class="dato"><span>📸</span><span>${esc(t.instagram)}</span></div>` : ''}
       </div></div>
       <div class="abajo">${cajaAlarma(t)}
         <div class="caja"><h3>Marcas que vende</h3>${marcasDe(t).map(pildora).join('')}</div>
         <div class="caja"><h3>Temporadas que ha comprado</h3>${temps.map(x => `<span class="pildora">${esc(tempNombre(x))}</span>`).join('') || '<span class="nota">Ninguna apuntada.</span>'}</div>
-        <div class="caja"><h3>De dónde sale</h3>📒 Pasarela: sus pedidos de Pedro García y las marcas de su ficha.${t.en_la_web ? '<br>🌐 También sale en la web de Pedro García (de ahí, la dirección).' : ''}<p class="nota">Datos reales, leídos el ${esc(fechaCorta(t.leida_el))}.</p></div>
+        <div class="caja"><h3>De dónde sale</h3>📒 Pasarela: las temporadas en que compró Pedro García de verdad (lo que Pasarela da por vendido) y las marcas de su ficha.${t.en_la_web ? '<br>🌐 También sale en la web de Pedro García (de ahí, la dirección).' : ''}<p class="nota">Datos reales, leídos el ${esc(fechaCorta(t.leida_el))}.</p></div>
         ${otras.length ? `<div class="caja"><h3>Sus otras tiendas en la web</h3>${otras.map(o => `<button class="item-pais" data-ficha="${esc(o.id)}" data-desde="${esc(est.volverA)}">${bird('cli', 18)}<span><b>${esc(o.nombre)}</b> · ${esc(o.ciudad)}</span></button>`).join('')}</div>` : ''}
         ${cajaCambios(t)}${cajasDeAbajo(t)}
       </div>${botones(t, conBotones)}</article>`;

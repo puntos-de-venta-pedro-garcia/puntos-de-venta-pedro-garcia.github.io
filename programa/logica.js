@@ -443,6 +443,30 @@
      nombre en ciudades distintas): el mismo nombre corto, el mismo Instagram, la misma web o la misma dirección.
      Devuelve la que ya está, o null. */
   const claveWeb = w => String(w || '').trim().toLowerCase().replace(/^(https?:\/\/)?(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  // Un punto de venta quitado del cuadro, tal como lo guarda ajustes.json: con nombre y país (para compararlo como una tienda)
+  function objetoQuitado(q) {
+    return q && typeof q === 'object' && !Array.isArray(q) && typeof q.nombre === 'string' && typeof q.pais === 'string';
+  }
+  // «2026-12-05» → «05/12/2026» (lo que no es una fecha, nada)
+  function fechaCorta(f) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f || ''));
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+  }
+  /* ¿Es uno de los quitados del cuadro, aunque se escriba de otra manera? Lo es si es la misma tienda (repetidaDe) o si
+     comparte una palabra de su nombre que no sea de las de siempre («boutique», «calzados», «moda»…) y está en la misma
+     ciudad o a menos de 25 km (el nombre de la empresa o el de la tienda, con las palabras en otro orden, o la ciudad en otra lengua). */
+  const PALABRAS_DE_SIEMPRE = new Set(['boutique', 'tienda', 'tiendas', 'calzados', 'calzado', 'zapateria', 'zapatos', 'moda', 'modas', 'shoes',
+    'store', 'shop', 'company', 'complementos', 'pedro', 'garcia', 'gallery', 'concept', 'grupo']);
+  const palabrasDe = n => new Set(sinTildes(n).split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !PALABRAS_DE_SIEMPRE.has(w)));
+  function quitadoParecido(t, quitados) {
+    const ya = repetidaDe(t, quitados);
+    if (ya) return ya;
+    const mias = palabrasDe(t.nombre);
+    if (!mias.size) return null;
+    const cerca = q => (q.pais === t.pais && ciudadParecida(claveCiudad(q.ciudad), claveCiudad(t.ciudad)))
+      || (typeof q.lat === 'number' && typeof t.lat === 'number' && km(q, t) < 25);
+    return quitados.find(q => cerca(q) && [...palabrasDe(q.nombre)].concat(q.en_la_web ? [...palabrasDe(q.en_la_web.nombre)] : []).some(w => mias.has(w))) || null;
+  }
   function repetidaDe(t, tiendas) {
     const kn = claveNombre(t.nombre), ki = cuentaIg(t.instagram), kw = claveWeb(t.web), kd = claveNombre(t.direccion);
     const kweb = t.en_la_web ? claveNombre(t.en_la_web.nombre) : '';   // su nombre en la web de Pedro García, si sale
@@ -571,7 +595,12 @@
     const tiendas = [];
     const porId = new Map();
     const paises = Object.assign({}, base.paises || {});
+    // Los puntos de venta que se quitaron del cuadro a propósito (ajustes.json, «quitados»): no salen aunque una base
+    // vieja aún los traiga, y no se vuelven a meter, ni a mano
+    const quitados = (base.ajustes && Array.isArray(base.ajustes.quitados) ? base.ajustes.quitados : []).filter(objetoQuitado);
+    const quitadoPorId = new Map(quitados.filter(q => q.id).map(q => [q.id, q]));
     for (const t of (base.tiendas || [])) {
+      if (t && quitadoPorId.has(t.id)) continue;
       const f = fallaTienda(t);
       if (f) { avisos.push({ que: 'base', texto: `Una tienda de la base no sale: ${f} (${(t && t.nombre) || (t && t.id) || 'sin nombre'}).` }); continue; }
       if (porId.has(t.id)) { avisos.push({ que: 'base', texto: `La tienda ${t.id} está dos veces en la base: sale solo la primera.` }); continue; }
@@ -680,10 +709,16 @@
     const resueltas = new Map();   // parejas de tiendas ya miradas («es_la_misma»): «id|id» → {misma, quien, fecha}
     // La campaña que se vende ahora: la de ajustes.json, o la del último «campana_cambia» (cada temporada)
     const ajustes = Object.assign(copia(base.ajustes || {}), { campana_cambios: [] });
+    const yaNoEsta = (donde, id) => {
+      const q = quitadoPorId.get(id);
+      return q ? `El cambio ${donde} es de ${q.nombre} (${q.ciudad || q.pais}), que se quitó del cuadro el ${fechaCorta(q.quitada_el)}: no se apunta nada suyo.`
+        : `El cambio ${donde} es de una tienda que no está (${id}).`;
+    };
     // La tienda de la que habla un cambio (o un aviso si no está)
+    const noEsta = (donde, id) => avisos.push({ que: quitadoPorId.has(id) ? 'quitada' : 'no_vale', archivo: donde, texto: yaNoEsta(donde, id) });
     const tiendaDe = (c, donde) => {
       const t = porId.get(c.tienda_id);
-      if (!t) noVale(donde, `El cambio ${donde} es de una tienda que no está (${c.tienda_id}).`);
+      if (!t) noEsta(donde, c.tienda_id);
       return t || null;
     };
     const objeto = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -699,6 +734,8 @@
         const sobra = Object.keys(t).filter(k => k !== 'id' && !CAMPOS_QUE_CAMBIAN.includes(k));
         if (sobra.length) { avisos.push({ que: 'no_vale', archivo: donde, texto: `La tienda nueva de ${donde} trae lo que no se puede poner a mano (${sobra.join(', ')}): no entra.` }); continue; }
         if (porId.has(t.id)) { avisos.push({ que: 'no_vale', archivo: donde, texto: `La tienda nueva de ${donde} ya existe (${t.id}): no se mete dos veces.` }); continue; }
+        const quitada = quitadoPorId.get(t.id) || quitadoParecido(t, quitados);
+        if (quitada) { avisos.push({ que: 'quitada', archivo: donde, texto: `La tienda nueva de ${donde} (${t.nombre}, ${t.ciudad || t.pais}) es ${quitada.nombre}, ${quitada.ciudad || quitada.pais}: se quitó del cuadro el ${fechaCorta(quitada.quitada_el)}. No se vuelve a meter.` }); continue; }
         if (t.descartada === true) { avisos.push({ que: 'no_vale', archivo: donde, texto: `La tienda nueva de ${donde} viene descartada: una tienda que no pasa no se mete en el cuadro (se apunta en descartadas.md).` }); continue; }
         const ya = repetidaDe(t, tiendas);
         if (ya) {
@@ -717,7 +754,7 @@
         aplicados++;
       } else if (c.que === 'tienda_cambia') {
         const t = porId.get(c.tienda_id);
-        if (!t) { avisos.push({ que: 'no_vale', archivo: donde, texto: `El cambio ${donde} es de una tienda que no está (${c.tienda_id}).` }); continue; }
+        if (!t) { noEsta(donde, c.tienda_id); continue; }
         const campos = c.campos && typeof c.campos === 'object' && !Array.isArray(c.campos) ? c.campos : null;
         const nombres = campos ? Object.keys(campos) : [];
         const prohibidos = nombres.filter(k => !CAMPOS_QUE_CAMBIAN.includes(k));
@@ -1057,11 +1094,11 @@
       pasaFarfetch(t, f.farfetch));
   }
 
-  /* Orden: 'mej' primero las mejores, luego los puntos de venta (los de más pedidos delante) y las candidatas;
+  /* Orden: 'mej' primero las mejores, luego los puntos de venta (los de más temporadas con compra delante) y las candidatas;
             'pr' zapato más caro; 'ciu' por ciudad. A igualdad, por nombre. */
   function ordenar(lista, orden) {
     const peso = t => (forma(t) === 'mej' ? 0 : forma(t) === 'cli' ? 1 : 2);
-    const pedidos = t => (t.pasarela && t.pasarela.pedidos) || 0;
+    const pedidos = t => temporadasConCompra(t);
     const precio = t => (typeof t.precio_zapato === 'number' ? t.precio_zapato : -1);
     const nombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es');
     const l = lista.slice();
@@ -1075,7 +1112,7 @@
      coordinador el 04/12/2026). Son los puntos de venta activos: sin la alarma de «más de un año sin comprar».
      Los que no tienen compras en Pasarela (los de la web de Pedro García, su tienda propia y los metidos porque venden
      Pedro García aunque no salgan en su web) se dan por activos.
-     Orden: primero los que han comprado más recientemente (temporada más nueva; a igualdad, más pedidos), luego los
+     Orden: primero los que han comprado más recientemente (temporada más nueva; a igualdad, más temporadas con compra), luego los
      que no tienen compras en Pasarela; a igualdad, por nombre. Sin tope: Claude mira 6–8 cuentas al día, por orden.
      Devuelve { con: los que tienen Instagram, sin: los activos a los que aún les falta el Instagram }; cada uno es
      { tienda, ultima } (ultima: la temporada de su última compra, o '' si no se sabe). */
@@ -1083,10 +1120,16 @@
     const activos = (tiendas || []).filter(t => t.tipo === 'punto_de_venta' && !cerrada(t)).map(t => ({ tienda: t, e: estadoCompra(t, campana) }))
       .filter(x => x.e.nivel !== 'alarma');
     const num = x => (x.e.ultima ? numTemporada(x.e.ultima) : -Infinity);
-    const pedidos = x => (x.tienda.pasarela && x.tienda.pasarela.pedidos) || 0;
+    const pedidos = x => temporadasConCompra(x.tienda);
     activos.sort((a, b) => (num(b) - num(a)) || (pedidos(b) - pedidos(a)) || a.tienda.nombre.localeCompare(b.tienda.nombre, 'es'));
     const fuera = x => ({ tienda: x.tienda, ultima: x.e.ultima });
     return { con: activos.filter(x => cuentaIg(x.tienda.instagram)).map(fuera), sin: activos.filter(x => !cuentaIg(x.tienda.instagram)).map(fuera) };
+  }
+
+  // En cuántas temporadas compró Pedro García de verdad (lo que Pasarela da por vendido), sin repetir
+  function temporadasConCompra(t) {
+    const l = t && t.pasarela && Array.isArray(t.pasarela.temporadas) ? t.pasarela.temporadas : [];
+    return new Set(l.filter(esTemporada)).size;
   }
 
   /* Lo que está pendiente, para la pestaña «Pedírselo a Claude» y para el comprobador:
@@ -1200,7 +1243,7 @@
     agenteDe, forma, paisesDe, filtrar, ordenar, sinTildes, claveCiudad, mismaCiudad, TIPOS_DE_FUENTE, CATEGORIAS, CAMPOS_DE_MARCA,
     PASOS, COMO_CONTACTO, PEDIDOS, ENTRAN, QUE_VENDE, NUMEROS_DE_REGLA, CAMPOS_DE_REGLA, CAMPOS_DE_AGENTE, fallaRegla, fallaCampoAgente,
     minutosAndando, leerTemporada, claveNombre, casarFila, paisesBuscados, pasaronMeses, ultimaMirada, diaExacto,
-    repetidaDe, repetidaLejos, parecidasA, mejoresPuntosDeVenta, sinBom, claveDireccion, cuentaIg, claveWeb, ciudadParecida, FUENTES_DE_FOTO, fallaFotos, cerrada, descartada, noSaleEnLaWeb, webLeida, nombreQueSeVe, conNombresQueSeVen, NOMBRE_DE_LA_PREPARACION, fueraDeLaWeb, apartada, pendientes, SIEMPRE_FUERA, claveCiudad, nombreCorto, nombreDentro, yaEsPuntoDeVenta };
+    repetidaDe, repetidaLejos, parecidasA, mejoresPuntosDeVenta, temporadasConCompra, fechaCorta, quitadoParecido, sinBom, claveDireccion, cuentaIg, claveWeb, ciudadParecida, FUENTES_DE_FOTO, fallaFotos, cerrada, descartada, noSaleEnLaWeb, webLeida, nombreQueSeVe, conNombresQueSeVen, NOMBRE_DE_LA_PREPARACION, fueraDeLaWeb, apartada, pendientes, SIEMPRE_FUERA, claveCiudad, nombreCorto, nombreDentro, yaEsPuntoDeVenta };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(this);
