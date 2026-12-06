@@ -336,6 +336,26 @@ a.en-maps{display:inline-block;padding:8px 0;min-height:24px}
 .circulo{width:96px;height:96px;border-radius:50%;background:var(--negro);border:1px solid #444;display:flex;align-items:center;justify-content:center}
 .circulo svg{width:74px;color:#fff}
 .pend-lista{margin:4px 0 0}
+/* «🤖 Conectar con Claude»: la ventanita, con los mismos pasos numerados de «Instrucciones» */
+.conectar{border:1px solid var(--negro);background:var(--fondo);color:var(--negro);padding:22px 26px;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}
+.conectar::backdrop{background:rgba(13,13,13,.55)}
+.conectar>h2{font-size:26px;margin:0 0 4px}
+.conectar>.nota{margin:0 0 14px}
+.conectar .paso{background:var(--blanco);border:1px solid var(--raya);padding:14px}
+.conectar a{color:var(--negro);font-weight:700}
+.conectar textarea{width:100%;box-sizing:border-box;font:14px/1.45 var(--letra);padding:8px;border:1px solid var(--arena);background:#fff;color:var(--negro);resize:vertical;margin:6px 0 4px}
+.conectar .conectar-copiar{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}
+.conectar a.boton{color:var(--blanco);text-decoration:none;font-size:15px;padding:12px 20px}
+.conectar-vacio{border-top:1px dashed var(--arena);margin-top:12px;padding-top:10px}
+.conectar-vacio h3{font-size:15px;margin:0}
+.conectar-pie{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin:14px 0 0}
+.conectar-pie .nota{margin-right:auto}
+.conectar-elige{background:var(--blanco);border:1px solid var(--raya);padding:14px;margin-top:10px}
+.conectar-elige h3{font-size:16px;font-weight:700;margin:0 0 10px}
+.conectar-elige p{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+.conectar-elige .boton{font-size:15px;padding:14px 22px;min-width:9em;text-align:center}
+.conectar-arriba{max-width:780px;margin:0 auto 12px;display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}
+@media (max-width:720px){.conectar{padding:16px 14px}.conectar .instr .paso{grid-template-columns:32px minmax(0,1fr);gap:8px}.conectar .instr .paso .num{width:28px;height:28px;line-height:28px}}
 .pend-lista button{all:unset;cursor:pointer;text-decoration:underline}
 
 /* Pantallas bajas (portátil de 720 de alto): la cabecera, más baja */
@@ -360,7 +380,7 @@ a.en-maps{display:inline-block;padding:8px 0;min-height:24px}
 @media print{
   @page{size:A4;margin:0}
   body{background:#fff}
-  header,nav,.estado-datos,.apunte,main{display:none!important}
+  header,nav,.estado-datos,.apunte,main,.conectar{display:none!important}
   #imprimir{display:block}
   .ic,.pildora.pg,.tipo,.caja,.ficha .foto{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }

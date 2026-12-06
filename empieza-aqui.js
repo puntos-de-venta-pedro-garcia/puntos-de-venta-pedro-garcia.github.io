@@ -1,6 +1,7 @@
 /* La guía «EMPIEZA AQUÍ»: pregunta quién eres y qué ordenador tienes, y luego un índice: cada apartado enseña un paso cada vez.
    Se acuerda de por dónde ibas (en este ordenador; si Chrome no deja guardarlo, se vuelve a preguntar).
-   Los PDF salen de esta misma página con Guia.imprimir('candela' | 'ellas') (pruebas/preparar-empieza-aqui.py). */
+   La guía entera en papel sale de esta misma página con Guia.imprimir('candela' | 'ellas') (pruebas/preparar-empieza-aqui.py --guia-entera).
+   Los PDF «EMPIEZA AQUÍ» de la carpeta son otra cosa: la hoja de cada una, una por ordenador, que dice estos mismos pasos de instalar en corto. */
 (function () {
   'use strict';
   const raiz = document.documentElement;
@@ -153,7 +154,7 @@
     mostrar(estado.en || 0, false);
   }
 
-  // Para los PDF: la guía entera de una persona, primero la del Mac y después, en otra página, la de Windows
+  // Para el papel: la guía entera de una persona, primero la del Mac y después, en otra página, la de Windows
   function imprimir(para) {
     if (para !== 'candela' && para !== 'ellas') throw new Error('Guia.imprimir: «candela» o «ellas»');
     raiz.classList.add('imprimir');

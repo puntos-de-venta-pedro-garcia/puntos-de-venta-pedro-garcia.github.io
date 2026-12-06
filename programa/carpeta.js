@@ -8,6 +8,7 @@
   const ALMACEN = 'carpeta';
   const CLAVE = 'datos';
   const BASE = ['tiendas.json', 'agentes.json', 'paises.json', 'ajustes.json'];
+  const NOMBRE_CARPETA = 'Puntos de venta Pedro García';
 
   const puede = () => typeof raiz.showDirectoryPicker === 'function';
 
@@ -72,7 +73,11 @@
     const datos = await hijo(carpeta, 'datos');
     if (datos && await hijo(datos, 'base')) return datos;
     if (await hijo(carpeta, 'base')) return carpeta;
-    throw new CarpetaEquivocada('Esta carpeta no es la del cuadro. Elige la carpeta «Puntos de venta Pedro García».');
+    // Se ha elegido la de fuera (por ejemplo «Mi unidad» entera, o la carpeta con números que sale al abrir el .zip): se dice el clic exacto
+    const nombre = carpeta.name || '';
+    if (await hijo(carpeta, NOMBRE_CARPETA)) throw new CarpetaEquivocada(`Has elegido «${nombre}», y la carpeta del cuadro está dentro. Pulsa otra vez «Abrir los datos», entra en «${nombre}» (doble clic) y elige «${NOMBRE_CARPETA}».`);
+    if (/^(mi unidad|my drive)$/i.test(nombre)) throw new CarpetaEquivocada(`Has elegido «${nombre}» entera, y ahí no está la carpeta del cuadro. Pulsa otra vez «Abrir los datos» y elige «${NOMBRE_CARPETA}», dentro de «Mi unidad».`);
+    throw new CarpetaEquivocada(`Esta carpeta («${nombre}») no es la del cuadro. Pulsa otra vez «Abrir los datos» y elige Google Drive → Mi unidad → «${NOMBRE_CARPETA}».`);
   }
   /* Lee un archivo. Si en «antes» (lo leído la otra vez: {m, s, t}) está con la misma hora y el mismo tamaño, no se vuelve
      a leer: se usa aquel texto (en Drive, mirar la hora de un archivo es un momento; leerlo entero, no).

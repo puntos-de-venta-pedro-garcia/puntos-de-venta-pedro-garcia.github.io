@@ -7,7 +7,7 @@
 <title>EMPIEZA AQUÍ · Puntos de venta Pedro García</title>
 <!-- La guía para instalar el cuadro. Pregunta quién eres y qué ordenador tienes, y enseña un paso cada vez (empieza-aqui.js).
      Los PDF salen de aquí: python -I pruebas/preparar-empieza-aqui.py. En la web va como /empieza-aqui.html (pruebas/preparar-la-publicacion.py). -->
-<script src="empieza-aqui.js?v=461745e29c26"></script>
+<script src="empieza-aqui.js?v=ebe2ecfd1f60"></script>
 <style>
   :root { --negro:#111; --gris:#6b6b6b; --linea:#cfcfcf; --fondo:#f6f4ef; --blanco:#fff; }
   * { box-sizing: border-box; }
@@ -196,7 +196,7 @@
       <ul>
         <li>🔒 <b>Por qué Candela baja y vuelve a subir la carpeta:</b> si solo se la pasaran, lo de dentro seguiría siendo de quien os preparó el cuadro. Al subirla ella, todo pasa a ser suyo y se queda con vosotras.</li>
         <li>✍️ <b>Desde ese día, la carpeta es solo vuestra.</b> Quien os preparó el cuadro ya no está: no tiene acceso a vuestra carpeta, no ve lo que apuntáis y no sale en el cuadro. Su copia ya no se usa. Lo que se apunte en otra copia no llega a la vuestra.</li>
-        <li>🖥️ <b>Estas instrucciones son nuevas</b> y aún no las ha seguido nadie en un ordenador. Si algo sale distinto, vuestro Claude os ayuda paso a paso.</li>
+        <li>🖥️ <b>Estas instrucciones son nuevas:</b> <span class="solo-mac">en un Mac aún no las ha seguido nadie</span><span class="solo-win">aún no las ha seguido nadie de principio a fin</span>. Cada paso que no se ha visto en una pantalla de verdad lleva <b>«⚠ Sin comprobar»</b>.</li>
       </ul>
     </div>
     <p class="nota"><span class="ojo">Hace falta Google Chrome</span> y <span class="ojo">tu cuenta de Google</span> (la de Gmail; no la del correo de Pedro García). <span class="solo-mac">En el Mac, Safari no vale.</span><span class="solo-win">En Windows, usa Google Chrome: es con el que está probado.</span> Si no tienes Chrome: google.com/chrome.</p>
@@ -204,25 +204,51 @@
 
   <!-- ═════════ Los pasos. data-para: candela (solo ella), ellas (Claudia y Zahara) o todas ═════════ -->
 
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="todas">
+    <p class="cuenta">Paso</p>
+    <h2>Google Chrome y tu cuenta de Google</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la página para bajar Google Chrome">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">google.com/chrome</span></div>
+      <div class="dentro" style="text-align:center">
+        <div style="font-size:22px;margin-bottom:14px"><b>Google Chrome</b></div>
+        <span class="pulsa"><span class="boton lleno">Descargar Chrome</span></span>
+      </div>
+    </div>
+    <p class="corto">Todo se hace en <b>Google Chrome</b>. Si no lo tienes, bájalo de <b>google.com/chrome</b>. Luego, en Chrome, entra en <b>gmail.com</b> con <b>tu cuenta de Google</b>: la misma a la que os comparten la carpeta.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
+    <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
+    <p class="cuando">Una vez. Si ya usas Chrome y en gmail.com te sale tu correo, este paso ya está hecho.</p>
+    <ol class="hazlo">
+      <li>Si no tienes Chrome: en el navegador que tengas (<span class="solo-mac">Safari</span><span class="solo-win">Edge</span>), ve a <b>google.com/chrome</b> y pulsa <b>«Descargar Chrome»</b>.</li>
+      <li class="solo-mac">Abre lo que se ha bajado, en <b>Descargas</b>, y arrastra <b>Google Chrome</b> a <b>Aplicaciones</b>. Luego ábrelo desde <b>Aplicaciones</b>.</li>
+      <li class="solo-win">Abre lo que se ha bajado. Si Windows pregunta si dejas que haga cambios: <b>«Sí»</b>.</li>
+      <li>En Chrome, ve a <b>gmail.com</b> y entra con <b>tu cuenta de Google</b>. La contraseña la pones tú.</li>
+      <li>Si arriba a la derecha Chrome pone <b>«Actualizar»</b>, púlsalo: el cuadro necesita un Chrome al día.</li>
+    </ol>
+    <p class="nota solo-mac">Usa Chrome también para bajar la carpeta, no Safari: Safari abre el .zip solo y lo cambia de sitio.</p>
+    </details>
+  </section>
+
   <section class="pantalla-guia paso" data-apartado="instalar" data-para="candela">
     <p class="cuenta">Paso</p>
     <h2>Bájate la carpeta</h2>
-    <div class="pantalla" role="figure" aria-label="Dibujo: el correo de Google Drive con el botón Abrir">
-      <div class="barra">✉ Correo</div>
+    <div class="pantalla" role="figure" aria-label="Dibujo: el enlace de la carpeta abierto en Chrome, con el menú Descargar">
+      <div class="barra"><span class="puntos">●●●</span><span class="url">drive.google.com/drive/folders/…</span></div>
       <div class="dentro">
-        <div class="burbuja">Ha compartido una carpeta contigo:<br>📁 <b>Puntos de venta Pedro García</b>
-          <div style="margin:14px 0 40px"><span class="pulsa"><span class="boton lleno">Abrir</span></span></div></div>
+        <b style="font-size:18px">Puntos de venta Pedro García</b> <span class="pulsa"><span class="boton">▾</span></span> <b>①</b>
+        <div style="margin:40px 0 0 120px"><div class="menu"><div>Compartir</div><div><span class="pulsa"><b>⬇ Descargar</b></span> <b>②</b></div><div>Organizar</div></div></div>
       </div>
     </div>
-    <p class="corto">Abre el correo de Google Drive y pulsa <b>«Abrir»</b>. Luego <b>▾</b> → <b>«Descargar»</b>, y abre el .zip de <b>Descargas</b> (<span class="solo-mac">doble clic</span><span class="solo-win">clic derecho → <b>«Extraer todo…»</b></span>).</p>
+    <p class="corto">Abre en el ordenador, en <b>Chrome</b>, el <b>enlace de la carpeta</b> del correo. Si pone <b>«Solicitar acceso»</b>, cambia de cuenta. Luego <b>▾</b> → <b>«Descargar»</b>, y abre el .zip (<span class="solo-mac">doble clic</span><span class="solo-win">clic derecho → <b>«Extraer todo…»</b></span>).</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
     <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
     <h3>Abre el enlace de la carpeta</h3>
-    <p>Te llega un correo de Google Drive. Ábrelo en el ordenador y pulsa <b>«Abrir»</b>.</p>
-    <p class="cuando">Te llega un correo de Google Drive: «ha compartido una carpeta contigo». Ábrelo en el ordenador, no en el móvil.</p>
+    <p>Abre el enlace de la carpeta en el ordenador, en <b>Chrome</b>.</p>
+    <p class="cuando">Te llega un correo con el enlace de la carpeta (no es un correo de Google Drive). Ábrelo en el ordenador, no en el móvil.</p>
     <ol class="hazlo">
-      <li>En el correo, pulsa <b>«Abrir»</b>.</li>
-      <li>Si no se abre en Chrome: abre <b>Chrome</b>, ve a <b>drive.google.com</b>, a la izquierda pulsa <b>«Compartido conmigo»</b> y haz <b>doble clic</b> en la carpeta <b>Puntos de venta Pedro García</b>.</li>
-      <li>Si pone <b>«Necesitas acceso»</b>: arriba a la derecha, cambia a tu cuenta de Google.</li>
+      <li>Copia el enlace y pégalo en la barra de arriba de <b>Chrome</b>. Pulsa Intro (↵).</li>
+      <li>Si pone <b>«Solicitar acceso»</b> o <b>«Necesitas acceso»</b>: <b>no lo pulses</b>. Arriba a la derecha, pulsa el círculo de tu cuenta y cambia a la cuenta de Google a la que te la han compartido.</li>
+      <li>Si no tienes el enlace: en <b>drive.google.com</b>, a la izquierda, <b>«Compartido conmigo»</b>, y <b>doble clic</b> en la carpeta <b>Puntos de venta Pedro García</b>.</li>
     </ol>
     <h3>Bájala a tu ordenador</h3>
     <div class="pantalla" role="figure" aria-label="Dibujo: la carpeta en Google Drive y el menú con Descargar">
@@ -291,6 +317,7 @@
       </div>
     </div>
     <p class="corto">En drive.google.com: <b>Mi unidad</b> → <b>«＋ Nuevo»</b> → <b>«Subir carpeta»</b>. Elige la carpeta de <b>Descargas</b> y espera a que acabe.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
     <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
     <p class="cuando">Una vez. Sube la carpeta que acabas de abrir.</p>
     <ol class="hazlo">
@@ -303,7 +330,30 @@
       <li>Chrome pregunta si quieres subir los archivos: pulsa <b>«Subir»</b>.</li>
       <li>Abajo a la derecha sale cómo va. Espera a que diga que ha terminado.</li>
     </ol>
-    <p class="nota">Cuando acabe, en tu <b>Mi unidad</b> está tu carpeta <b>Puntos de venta Pedro García</b>. La carpeta y el .zip de <b>Descargas</b> ya no hacen falta: arrástralos a la <b>Papelera</b>. Así luego no te equivocas de carpeta.</p>
+    <p class="nota">Cuando acabe, en tu <b>Mi unidad</b> está tu carpeta <b>Puntos de venta Pedro García</b>. Lo de <b>Descargas</b> se quita en el paso siguiente.</p>
+    </details>
+  </section>
+
+  <section class="pantalla-guia paso" data-apartado="instalar" data-para="candela">
+    <p class="cuenta">Paso</p>
+    <h2>Una sola carpeta: la de tu Drive</h2>
+    <div class="pantalla" role="figure" aria-label="Dibujo: la carpeta y el .zip de Descargas, a la Papelera">
+      <div class="barra">Descargas</div>
+      <div class="dentro">
+        <div class="fila-arch"><span class="pulsa derecho">📁 Puntos de venta Pedro García</span> → 🗑 <b><span class="solo-mac">Trasladar a la papelera</span><span class="solo-win">Eliminar</span></b></div>
+        <div class="fila-arch" style="margin-top:28px"><span class="pulsa derecho">🗜 Puntos de venta Pedro García-2026…-001.zip</span> → 🗑</div>
+      </div>
+    </div>
+    <p class="corto"><b>No te lo saltes.</b> En <b>Descargas</b>, tira a la papelera la carpeta y el .zip. Luego, en <b>drive.google.com → Mi unidad</b>, mira que haya <b>una sola</b> carpeta <b>Puntos de venta Pedro García</b>.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
+    <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
+    <p class="cuando">Una vez, cuando la subida haya terminado. Si quedan dos carpetas iguales, el cuadro podría abrir la que no ven las demás.</p>
+    <ol class="hazlo">
+      <li class="solo-mac">En el <b>Finder</b> → <b>Descargas</b>: <b>clic derecho</b> en la carpeta <b>Puntos de venta Pedro García</b> → <b>«Trasladar a la papelera»</b>. Lo mismo con el <b>.zip</b>.</li>
+      <li class="solo-win">En el <b>Explorador de archivos</b> → <b>Descargas</b>: <b>clic derecho</b> en la carpeta que acaba en <b>-001</b> → <b>Eliminar</b> (🗑). Lo mismo con el <b>.zip</b>.</li>
+      <li>En Chrome, <b>drive.google.com</b> → a la izquierda, <b>«Mi unidad»</b>.</li>
+      <li>Tiene que haber <b>una sola</b> carpeta <b>Puntos de venta Pedro García</b>. Si hay dos (se subió dos veces), son iguales: <b>clic derecho</b> en una → <b>«Mover a la papelera»</b>.</li>
+    </ol>
     </details>
   </section>
 
@@ -319,7 +369,8 @@
             <span class="pulsa"><span class="boton lleno">Enviar</span></span> <b>④</b></div></div>
       </div>
     </div>
-    <p class="corto">Clic derecho en tu carpeta → <b>«Compartir»</b>. Pon el correo de Claudia y el de Zahara, como <b>«Editor»</b>, y pulsa <b>«Enviar»</b>.</p>
+    <p class="corto">Clic derecho en tu carpeta → <b>«Compartir»</b>: el correo de Claudia y el de Zahara, <b>«Editor»</b>, <b>«Notificar a las personas»</b> marcado, y <b>«Enviar»</b>. Luego <b>reenvíales el correo</b> que te llegó con la carpeta.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
     <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
     <p class="cuando">Una vez. <b>Compártela solo con Claudia y Zahara</b>, con su cuenta de Google.</p>
     <ol class="hazlo">
@@ -328,8 +379,9 @@
       <li>A la derecha tiene que poner <b>«Editor»</b>. Si pone otra cosa, púlsalo y elige <b>«Editor»</b>.</li>
       <li>Deja marcado <b>«Notificar a las personas»</b> (así les llega el correo) y pulsa <b>«Enviar»</b>.</li>
       <li>Otra vez lo mismo con el correo de <b>Zahara</b>.</li>
+      <li>Luego, en tu Gmail, <b>reenvía</b> a Claudia y a Zahara, tal cual, el correo que te llegó con la carpeta: dentro está lo que tienen que hacer ellas.</li>
     </ol>
-    <p class="nota">A Claudia y a Zahara les llega un correo con la carpeta. Ellas hacen sus pasos con esta misma guía. Tú sigues con el paso siguiente.</p>
+    <p class="nota">A Claudia y a Zahara les llega un correo de Google Drive con tu carpeta. Ellas hacen sus pasos con esta misma guía. Tú sigues con el paso siguiente.</p>
     </details>
   </section>
 
@@ -343,15 +395,16 @@
           <div style="margin:14px 0 40px"><span class="pulsa"><span class="boton lleno">Abrir</span></span></div></div>
       </div>
     </div>
-    <p class="corto">Abre el correo de Candela y pulsa <b>«Abrir»</b>. Luego <b>▾</b> → <b>«Organizar»</b> → <b>«Añadir acceso directo»</b> → <b>«Mi unidad»</b> → <b>«Añadir»</b>.</p>
+    <p class="corto">Abre el correo de Google Drive que te llega de Candela («ha compartido una carpeta contigo») → <b>«Abrir»</b>. Luego <b>▾</b> → <b>«Organizar»</b> → <b>«Añadir acceso directo»</b> → <b>«Mi unidad»</b> → <b>«Añadir»</b>.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
     <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
-    <h3>Abre el correo de Candela</h3>
-    <p>Te llega un correo de Candela con la carpeta. Ábrelo en el ordenador y pulsa <b>«Abrir»</b>.</p>
-    <p class="cuando">Te llega un correo de Google Drive: Candela «ha compartido una carpeta contigo». Ábrelo en el ordenador, no en el móvil. Si aún no te ha llegado, espera a que Candela acabe sus pasos.</p>
+    <h3>Abre el correo de Google Drive</h3>
+    <p>Te llega un correo de Google Drive: Candela «ha compartido una carpeta contigo». Ábrelo en el ordenador y pulsa <b>«Abrir»</b>.</p>
+    <p class="cuando">Ábrelo en el ordenador, no en el móvil. Si aún no te ha llegado, espera a que Candela acabe sus pasos (y mira en Spam). <b>No uses el enlace de la carpeta del correo que te reenvía Candela</b>: ese es para ella.</p>
     <ol class="hazlo">
       <li>En el correo, pulsa <b>«Abrir»</b>. Se abre la carpeta en Google Drive.</li>
       <li>Si no se abre en Chrome: abre <b>Chrome</b>, ve a <b>drive.google.com</b>, a la izquierda pulsa <b>«Compartido conmigo»</b> y haz <b>doble clic</b> en la carpeta <b>Puntos de venta Pedro García</b>.</li>
-      <li>Si pone <b>«Necesitas acceso»</b>: arriba a la derecha, cambia a tu cuenta de Google.</li>
+      <li>Si pone <b>«Solicitar acceso»</b> o <b>«Necesitas acceso»</b>: <b>no lo pulses</b>. Arriba a la derecha, cambia a la cuenta de Google que le diste a Candela.</li>
     </ol>
     <h3>Ponla en tu Mi unidad</h3>
     <div class="pantalla" role="figure" aria-label="Dibujo: la carpeta en Google Drive y el menú con Organizar y Añadir acceso directo">
@@ -382,7 +435,8 @@
         <span class="pulsa"><span class="boton lleno">Descargar Drive para ordenador</span></span>
       </div>
     </div>
-    <p class="corto">Baja <b>Drive para ordenador</b> (google.com/drive/download), instálalo y entra con tu cuenta de Google. Si ya lo tienes, sigue.</p>
+    <p class="corto">Instala <b>Drive para ordenador</b> (google.com/drive/download) y entra con tu cuenta de Google. ¿Copiar Escritorio y Documentos? <b>«Omitir»</b>. Luego, clic derecho en la carpeta → <b>«Disponible sin conexión»</b>.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
     <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
     <p class="cuando">Una vez. Si ya lo tienes (sale <span class="solo-mac">«Google Drive» a la izquierda en el Finder</span><span class="solo-win">«Google Drive (G:)» en el Explorador de archivos</span>), este paso ya está hecho.</p>
     <ol class="hazlo">
@@ -396,7 +450,10 @@
       <li>Elige <b>tu cuenta de Google</b> (la misma de la carpeta) y pulsa <b>«Iniciar sesión»</b>.</li>
       <li class="solo-mac">Si el Mac pide permisos para Google Drive, dale que sí. Después, abre el <b>Finder</b> (el primer icono del Dock, abajo a la izquierda): a la izquierda, en «Ubicaciones», sale <b>Google Drive</b>, y dentro, <b>Mi unidad</b>.</li>
       <li class="solo-win">Después, en el <b>Explorador de archivos</b> (el icono de la carpeta, en la barra de abajo) sale <b>Google Drive (G:)</b>, y dentro, <b>Mi unidad</b>.</li>
+      <li>Si te ofrece hacer una copia de tu <b>Escritorio</b> y tus <b>Documentos</b>, o de tus fotos: <b>«Omitir»</b> (o «Ahora no»). No hace falta.</li>
+      <li>En <b>Mi unidad</b>, <b>clic derecho</b> en la carpeta <b>Puntos de venta Pedro García</b> y elige <b>«Disponible sin conexión»</b><span class="solo-win"> (dentro de «Acceso sin conexión»)</span><span class="solo-mac"> (puede estar dentro de «Google Drive»)</span>. Así el cuadro se abre rápido, también sin internet.</li>
     </ol>
+    <p class="nota">Si no sale «Disponible sin conexión», sigue: el cuadro va igual, solo tarda más la primera vez.</p>
     </details>
   </section>
 
@@ -413,6 +470,7 @@
       </div>
     </div>
     <p class="corto">En Chrome, abre la dirección del cuadro y pulsa el icono <b>⊕ Instalar</b>, a la derecha de la dirección. Queda con su icono negro.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
     <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
     <p class="cuando">Una vez. Lo pone Chrome solo: no hay que abrir carpetas ni archivos.</p>
     <ol class="hazlo">
@@ -469,6 +527,8 @@
       </div>
     </div>
     <p class="corto">Pulsa <b>«Abrir los datos»</b>, elige <b>Google Drive → Mi unidad → Puntos de venta Pedro García</b> y pulsa <b>«Permitir»</b>. Espera y elige tu nombre en <b>«✍ Apuntas como»</b>.</p>
+    <p class="nota">⚠ Elige la carpeta <b>Puntos de venta Pedro García</b>, no <b>«Mi unidad»</b> entera. Si Chrome pregunta por «Mi unidad», pulsa <b>«No permitir»</b> y vuelve a elegir: así no le das permiso a todo tu Drive.</p>
+    <p class="nota sin-comprobar solo-mac">⚠ <b>Sin comprobar en un Mac:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
     <p class="nota">La próxima vez, si Chrome vuelve a preguntar, pulsa <b>«Permitir en todas las visitas»</b>: desde entonces se abre solo.</p>
     <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
     <h3>Elige la carpeta</h3>
@@ -486,7 +546,7 @@
       <li>Abajo, haz clic en la caja <b>«Carpeta:»</b> y pega la dirección con <b>Ctrl+V</b>.</li>
       <li>Pulsa <b>«Seleccionar carpeta»</b>.</li>
     </ol>
-    <p class="nota">Tiene que ser la carpeta de <b>Google Drive</b>. Si hay otra igual en <b>Descargas</b>, esa no, porque no la ven las demás.</p>
+    <p class="nota">Tiene que ser la carpeta de <b>Google Drive</b>, no <b>«Mi unidad»</b> entera (si no, Chrome pide permiso para todo tu Drive). Si hay otra igual en <b>Descargas</b>, esa no, porque no la ven las demás.</p>
     <h3>Dale permiso</h3>
     <div class="pantalla" role="figure" aria-label="Dibujo: el aviso de Chrome con Permitir y No permitir">
       <div class="barra"><span class="puntos">●●●</span><span class="url">Puntos de venta Pedro García</span></div>
@@ -531,22 +591,24 @@
     <ol class="hazlo">
       <li>Arriba, en <b>«✍ Apuntas como»</b>, elige <b data-nombre>tu nombre</b>.</li>
     </ol>
-    <p>Sale el mapa con los Little Bird: cada pajarito es una tienda. <b>Queda un paso: tu Claude.</b></p>
+    <p>Sale el mapa con los Little Bird: cada pajarito es una tienda. <b>Ya está: el cuadro funciona.</b> Claude, cuando quieras (los pasos siguientes).</p>
     </details>
   </section>
 
   <section class="pantalla-guia paso" data-apartado="instalar" data-para="todas">
     <p class="cuenta">Paso</p>
-    <h2>Tu Claude</h2>
+    <h2>Dale la carpeta a tu Claude</h2>
     <div class="pantalla" role="figure" aria-label="Dibujo: darle la carpeta a Claude"><div class="barra"><span class="puntos">●●●</span><span class="url">Claude</span></div><div class="dentro"><div class="fila-arch"><span class="pulsa">📁 <b>Puntos de venta Pedro García</b></span></div><div class="burbuja" style="margin-top:34px">Hola. ¿Eres Candela, Claudia o Zahara?</div></div></div>
-    <p class="corto">Abre la aplicación <b>Claude</b> del ordenador, entra con tu cuenta y dale la carpeta <b>Puntos de venta Pedro García</b>.</p>
+    <p class="corto"><b>Cuando quieras ayuda para buscar tiendas.</b> Lo más fácil: en el cuadro, pulsa <b>«🤖 Conectar con Claude»</b>. A mano: baja Claude (<b>claude.ai/download</b>) y dale la carpeta <b>Puntos de venta Pedro García</b>.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
     <details class="mas"><summary>▸ Paso a paso y si algo no sale</summary>
     <p class="cuando">Una vez. Es quien busca tiendas, apunta lo que le digas y te explica el cuadro.</p>
     <ol class="hazlo">
-      <li>Abre la aplicación <b>Claude</b> del ordenador y entra con <b>tu cuenta</b>.</li>
+      <li>Baja la aplicación <b>Claude</b> (en Chrome, <b>claude.ai/download</b>), instálala y entra con <b>tu cuenta</b>.</li>
       <li>Dale la carpeta <b>Puntos de venta Pedro García</b> (<span class="solo-mac">Google Drive → Mi unidad</span><span class="solo-win">Google Drive (G:) → Mi unidad</span>). Si no sabes cómo, pregúntale: «¿cómo te doy una carpeta?».</li>
       <li>Te preguntará quién eres. A partir de ahí, se sabe todo el cuadro.</li>
     </ol>
+    <p><b>O, más fácil:</b> en el cuadro, pulsa <b>«🤖 Conectar con Claude»</b> y sigue sus dos pasos.</p>
     </details>
   </section>
 
@@ -556,9 +618,9 @@
     <div class="pantalla" role="figure" aria-label="Dibujo: dónde se elige el modelo y el esfuerzo en Claude"><div class="barra"><span class="puntos">●●●</span><span class="url">Claude</span></div>
       <div class="dentro"><div class="campo">Escribe a Claude…</div>
         <div style="margin:12px 0 34px"><span class="pulsa"><span class="boton">Opus 5.5 · Alto ▾</span></span></div></div></div>
-    <p class="corto">Elige <b>Opus 5.5</b> con esfuerzo <b>Alto</b>: es lo que mejor va. Si se os acaban los tokens muy rápido, para lo sencillo, esfuerzo <b>Medio</b>.</p>
+    <p class="corto">Elige <b>Opus 5.5</b> con esfuerzo <b>Alto</b>: es lo que mejor va. Si se os acaban los tokens muy rápido, para lo sencillo, esfuerzo <b>Medio</b>. Con <b>«🤖 Conectar con Claude»</b>, tu Claude te dice dónde se elige.</p>
     <p class="nota">Los tokens son lo que Claude os deja usar. Cuando se acaban, Claude os dice que esperéis.</p>
-    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Los botones pueden llamarse distinto. Si te pierdes, pregúntale a tu Claude.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
   </section>
 
   <!-- ═════════ Al acabar ═════════ -->
@@ -572,14 +634,15 @@
         <li>Se abre al momento con lo de la última vez. Arriba pone <b>«🔄 comprobando el Drive…»</b> y enseguida <b>«✅ al día»</b>. Si pone <b>«⚠ sin comprobar»</b>, o para ver lo último de las demás, pulsa <b>«↻ Volver a leer»</b>, arriba (y «Permitir», si Chrome pregunta).</li>
       </ol>
     </div>
-    <div class="dib" role="figure" aria-label="Dibujo: doble clic en el icono del cuadro"><div class="pant"><div style="padding:22px 0;text-align:center"><span class="pulsa doble">⬤ Puntos de venta Pedro García</span></div></div><div class="base"></div></div>
-    <p class="corto">Los demás días: <b>doble clic en su icono y ya</b>. Se abre solo, con los datos de tu Drive.</p>
+    <div class="dib" role="figure" aria-label="Dibujo: abrir el cuadro con su icono"><div class="pant"><div style="padding:22px 0;text-align:center"><span class="pulsa solo-mac">⬤ Puntos de venta Pedro García</span><span class="pulsa doble solo-win">⬤ Puntos de venta Pedro García</span></div></div><div class="base"></div></div>
+    <p class="corto">Los demás días: <span class="solo-mac"><b>un clic en su icono del Dock y ya</b></span><span class="solo-win"><b>doble clic en su icono y ya</b></span>. Se abre solo, con los datos de tu Drive.</p>
     <div class="paso">
       <h2>❓ Si algo no va</h2>
       <ul>
-        <li><b>Pregúntaselo a tu Claude:</b> «mira la carpeta Puntos de venta Pedro García y dime qué pasa». Se sabe todo el cuadro y lo arregla contigo, paso a paso.</li>
         <li>Si la carpeta no sale en <span class="solo-mac">el Finder</span><span class="solo-win">el Explorador</span>: mira que Google Drive esté abierto (su icono, un triángulo de colores, <span class="solo-mac">en la barra de arriba, a la derecha</span><span class="solo-win">abajo a la derecha, junto a la hora</span>) y que entraste con la misma cuenta de Google que la carpeta.</li>
         <li>Si el icono no está<span class="solo-mac"> en el Dock</span>: <span class="solo-mac">búscalo en el Launchpad o en «Aplicaciones»</span><span class="solo-win">búscalo en el menú Inicio</span>. Si un día la dirección del cuadro no se abre: dile a tu Claude <b>«instálame el cuadro»</b>.</li>
+        <li>Si el cuadro dice <b>«no es la del cuadro»</b>: pulsa otra vez «Abrir los datos» y elige <b>Google Drive → Mi unidad → Puntos de venta Pedro García</b>, justo esa carpeta.</li>
+        <li>Si ya tienes Claude: <b>pregúntaselo a tu Claude</b>, «mira la carpeta Puntos de venta Pedro García y dime qué pasa». Se sabe todo el cuadro y lo arregla contigo, paso a paso.</li>
       </ul>
       <p class="nota">Los dibujos imitan las pantallas: en tu ordenador pueden verse un poco distintos. Cada sitio que hay que pulsar lleva un recuadro de rayas y «PULSA AQUÍ».</p>
     </div>
@@ -597,7 +660,7 @@
     <h2>Conecta Claude a tu Chrome</h2>
     <div class="pantalla" role="figure" aria-label="Dibujo: añadir Claude a Chrome"><div class="barra"><span class="puntos">●●●</span><span class="url">Chrome · extensiones</span></div><div class="dentro"><div class="fila-arch"><b>Claude</b> <span style="flex:1"></span><span class="pulsa"><span class="boton lleno">Añadir a Chrome</span></span></div><div class="burbuja" style="margin-top:34px">Entra con <b>tu cuenta de Claude</b>.</div></div></div>
     <p class="corto">Instala <b>Claude in Chrome</b> y entra con tu cuenta de Claude. Así tu Claude puede mirar Instagram en tu Chrome.</p>
-    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Los botones pueden llamarse distinto. Si te pierdes, pregúntale a tu Claude.</p>
+    <p class="nota sin-comprobar">⚠ <b>Sin comprobar:</b> este paso aún no se ha visto en una pantalla de verdad. Si algo no sale igual que en el dibujo, busca en tu pantalla las mismas palabras: pueden estar en otro sitio. Y si ya tienes Claude, <b>pídeselo a tu Claude: te guía mirando tu pantalla</b>.</p>
   </section>
 
   <section class="pantalla-guia paso" data-apartado="instagram" data-para="todas">

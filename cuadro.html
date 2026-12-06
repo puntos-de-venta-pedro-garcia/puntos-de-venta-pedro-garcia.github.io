@@ -10,8 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d0d0d">
 <link rel="apple-touch-icon" href="programa/iconos/icono-192.png">
-<link rel="stylesheet" href="programa/leaflet/leaflet.css?v=461745e29c26">
-<link rel="stylesheet" href="programa/cuadro.css?v=461745e29c26">
+<link rel="stylesheet" href="programa/leaflet/leaflet.css?v=ebe2ecfd1f60">
+<link rel="stylesheet" href="programa/cuadro.css?v=ebe2ecfd1f60">
 </head>
 <body>
 <header>
@@ -119,6 +119,7 @@
   </section>
 
   <section id="v-claude" hidden>
+    <p class="conectar-arriba"><button class="mini negro" data-conectar="1">🤖 Conectar con Claude</button> <span class="nota">Si aún no tienes Claude listo con esta carpeta.</span></p>
     <div class="buscado" id="pend-mirar" style="max-width:780px;margin:0 auto 16px"></div>
     <div class="ideas" id="ideas"></div>
     <div class="banda burdeos"><h2 class="serif">Se lo pides a Claude<br>con tus palabras</h2><p>Candela, Claudia y Zahara: cada una entra con su cuenta. Claude ya sabe cómo trabaja Pedro García.</p></div>
@@ -177,9 +178,9 @@
       <p style="margin:6px 0 14px">Para Candela, Claudia y Zahara. Lo justo para empezar; lo demás, se le pregunta a Claude.</p>
       <div class="instr">
         <div class="paso"><span class="num">1</span><div><h3>Abrir el cuadro</h3><p>Abre su icono negro <b>Puntos de venta Pedro García</b>: en el Mac, un clic en el Dock; en Windows, doble clic en el escritorio (o un clic en el menú Inicio).</p></div></div>
-        <div class="paso"><span class="num">2</span><div><h3>Entrar en Claude</h3><p>Abre la aplicación de Claude con <b>tu cuenta</b> y elige la carpeta <b>Puntos de venta Pedro García</b> (está en Google Drive). Desde ahí, Claude ya sabe cómo trabajamos.</p></div></div>
+        <div class="paso"><span class="num">2</span><div><h3>Entrar en Claude</h3><p>Abre la aplicación de Claude con <b>tu cuenta</b> y elige la carpeta <b>Puntos de venta Pedro García</b> (está en Google Drive). Desde ahí, Claude ya sabe cómo trabajamos.</p><p>La primera vez, lo más fácil: pulsa <button class="mini" data-conectar="1">🤖 Conectar con Claude</button> y sigue sus dos pasos.</p></div></div>
         <div class="paso"><span class="num">3</span><div><h3>Conectar tu Google</h3><p>Dile a Claude: <span class="dice">«Ayúdame a conectar mi Google.»</span> Te va diciendo dónde pulsar, una cosa cada vez, según lo que veas en tu pantalla.</p><p class="nota">Sirve para que Claude guarde los PDF en Drive y lea los listados que os mandan.</p></div></div>
-        <div class="paso"><span class="num">4</span><div><h3>Conectar tu Instagram</h3><p>Abre <b>Chrome</b> y entra en instagram.com con <b>tu cuenta</b>. Después, los pasos para que tu Claude lo use están en la guía «Empieza aquí» (el PDF «EMPIEZA AQUÍ» de vuestra carpeta), en «📸 Conectar Instagram».</p><p class="nota">Claude solo mira: nunca escribe, ni da «me gusta», ni sigue a nadie. Va despacio, de 6 a 8 cuentas al día, para que Instagram no se queje.</p></div></div>
+        <div class="paso"><span class="num">4</span><div><h3>Conectar tu Instagram</h3><p>Abre <b>Chrome</b> y entra en instagram.com con <b>tu cuenta</b>. Después, los pasos para que tu Claude lo use están en la guía «Empieza aquí» (su dirección sale al final de la hoja «EMPIEZA AQUÍ» de vuestra carpeta), en «📸 Conectar Instagram».</p><p class="nota">Claude solo mira: nunca escribe, ni da «me gusta», ni sigue a nadie. Va despacio, de 6 a 8 cuentas al día, para que Instagram no se queje.</p></div></div>
         <div class="paso"><span class="num">5</span><div><h3>Hablarle a Claude con tus palabras</h3><p class="dice">«Búscame tiendas como las nuestras en Múnich.»<br>«Te paso el listado de clientes del CRM.»<br>«Mira las pendientes.»<br>«Hazme el PDF de las mejores de Francia.»</p></div></div>
         <div class="paso"><span class="num">6</span><div><h3>Si algo no va</h3><p>Díselo a Claude tal cual: <span class="dice">«no me sale el mapa»</span> o <span class="dice">«no me deja conectar Google»</span>. Te lo explica paso a paso.</p></div></div>
       </div>
@@ -189,11 +190,32 @@
 </main>
 <div id="imprimir"></div>
 
-<script src="programa/leaflet/leaflet.js?v=461745e29c26"></script>
-<script src="programa/logica.js?v=461745e29c26"></script>
-<script src="programa/dibujos.js?v=461745e29c26"></script>
-<script src="programa/carpeta.js?v=461745e29c26"></script>
-<script src="programa/hoja.js?v=461745e29c26"></script>
-<script src="programa/pantalla.js?v=461745e29c26"></script>
+<!-- «🤖 Conectar con Claude»: dos pasos para dejar Claude listo con la carpeta del cuadro -->
+<dialog class="conectar" id="conectar" aria-labelledby="conectar-titulo">
+  <h2 class="serif" id="conectar-titulo">🤖 Conectar con Claude</h2>
+  <p class="nota">Claude te ayuda a buscar tiendas y a apuntar lo que sabes de cada una. Tú abres Claude con un botón y le das a Enviar; lo demás lo hace Claude. Esto se hace una sola vez.</p>
+  <div class="conectar-elige" id="conectar-quien" hidden><h3>¿Quién eres?</h3>
+    <p><button class="boton claro" data-conectar-quien="Candela">Candela</button><button class="boton claro" data-conectar-quien="Claudia">Claudia</button><button class="boton claro" data-conectar-quien="Zahara">Zahara</button></p></div>
+  <div class="conectar-elige" id="conectar-sistema" hidden><h3>¿Qué ordenador tienes?</h3>
+    <p><button class="boton claro" data-conectar-sistema="mac">🍎 Tengo Mac</button><button class="boton claro" data-conectar-sistema="win">🪟 Tengo Windows</button></p></div>
+  <div class="instr" id="conectar-pasos" hidden>
+    <div class="paso"><span class="num">1</span><div><h3>¿Aún no tienes Claude? Bájatelo</h3><p>Abre <a href="https://claude.com/download" target="_blank" rel="noopener">claude.com/download</a> y <span id="conectar-boton-bajar"></span> Cuando acabe de bajar, ábrelo, instálalo y entra con <b>tu cuenta</b>.</p><p class="nota">Si ya tienes Claude, sigue al paso 2.</p></div></div>
+    <div class="paso"><span class="num">2</span><div><h3>Abre Claude con el texto ya escrito</h3>
+      <p class="conectar-copiar"><a class="boton" id="conectar-abrir">🤖 Abrir en Claude</a></p>
+      <p>Si Chrome pregunta si abre Claude, di que sí. En Claude, pulsa <b>Enviar</b>. Claude hace lo demás: tú solo pulsas «Permitir» cuando te lo pida.</p>
+      <div class="conectar-vacio"><h3>📋 Si Claude se abre vacío: copia el texto y pégalo</h3>
+      <textarea readonly rows="7" id="conectar-texto" aria-label="El texto para pegarle a Claude"></textarea>
+      <p class="conectar-copiar"><button class="boton claro" id="conectar-copiar">📋 Copiar</button> <span class="nota" id="conectar-copiado" role="status"></span></p>
+      <p class="nota" id="conectar-pegar"></p></div></div></div>
+  </div>
+  <p class="conectar-pie"><span class="nota" id="conectar-para"></span> <button class="mini" id="conectar-cambiar" hidden>Cambiar</button> <button class="boton claro" id="conectar-cerrar">Cerrar</button></p>
+</dialog>
+
+<script src="programa/leaflet/leaflet.js?v=ebe2ecfd1f60"></script>
+<script src="programa/logica.js?v=ebe2ecfd1f60"></script>
+<script src="programa/dibujos.js?v=ebe2ecfd1f60"></script>
+<script src="programa/carpeta.js?v=ebe2ecfd1f60"></script>
+<script src="programa/hoja.js?v=ebe2ecfd1f60"></script>
+<script src="programa/pantalla.js?v=ebe2ecfd1f60"></script>
 </body>
 </html>

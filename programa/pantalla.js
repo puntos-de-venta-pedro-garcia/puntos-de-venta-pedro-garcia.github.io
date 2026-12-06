@@ -209,12 +209,25 @@
   }
   function repintar() { const y = window.scrollY; ir(est.vista, y); }
 
+  // «✍ Apuntas como»: lo mismo desde la lista de arriba que desde «🤖 Conectar con Claude»
+  function ponerPersona(p) {
+    persona = p;
+    try { if (persona) localStorage.setItem(GUARDA_PERSONA, persona); else localStorage.removeItem(GUARDA_PERSONA); } catch (er) { /* se elige cada vez */ }
+    const s = $('#quien-soy');
+    if (s) { s.value = persona; s.closest('.quien').classList.toggle('falta', !persona); }
+    $('#apunte').hidden = true;
+    repintar();
+  }
+
   // ════════════════ Abrir los datos ════════════════
   // En Windows, Chrome pone «Permitir» a la izquierda y deja marcado «No permitir» (visto en un Windows de verdad el 05/12/2026).
   // En el Mac no se ha visto: allí se dice solo por la palabra. Nunca por el color.
   // («Windows» en userAgentData, «Win32» en navigator.platform; «macOS» o «MacIntel» no empiezan por «win». Si Chrome no dice nada, lo que diga el navegador.)
   const PLATAFORMA = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
   const EN_WINDOWS = PLATAFORMA ? /^win/i.test(PLATAFORMA) : /Windows NT/.test(navigator.userAgent || '');
+  // Mac o Windows, solo si se sabe seguro (si no, «🤖 Conectar con Claude» lo pregunta)
+  const SISTEMA = PLATAFORMA ? (/^win/i.test(PLATAFORMA) ? 'win' : /^mac/i.test(PLATAFORMA) ? 'mac' : '')
+    : /Windows NT/.test(navigator.userAgent || '') ? 'win' : /Macintosh/.test(navigator.userAgent || '') ? 'mac' : '';
   // Qué botón pulsar cuando Chrome pregunta «¿Permitir que este sitio edite archivos?» (la primera vez); un solo texto para todos los sitios donde se dice.
   // Con la carpeta ya recordada, Chrome pregunta otra cosa («Permitir en todas las visitas»): eso lo dicen SIN_PERMISO y textoAbrir
   const PULSA_PERMITIR = EN_WINDOWS ? '«Permitir» (el botón de la izquierda), no «No permitir» (ese viene marcado)' : 'el botón que dice «Permitir», no el que dice «No permitir»';
@@ -240,7 +253,7 @@
     if (recordada) return `<p>Pulsa <b>Abrir los datos</b>. Si Chrome pregunta si dejas que el cuadro use la carpeta <b>«${esc(recordada.name)}»</b>, pulsa <b>Permitir</b>, no «No permitir».</p>`
       + '<p class="nota">Chrome lo pregunta cada vez que se abre el cuadro: es su manera de cuidar las carpetas del ordenador.</p>';
     const permiso = `<li>Chrome pregunta «¿Permitir que este sitio edite archivos?»: pulsa ${PULSA_PERMITIR}.</li></ol>`;
-    const despues = '<p class="nota">Las siguientes veces el cuadro ya se acuerda de la carpeta.</p>';
+    const despues = '<p class="nota">Elige esa carpeta, no «Mi unidad» entera: si Chrome pregunta por «Mi unidad», pulsa «No permitir» y vuelve a elegir. Las siguientes veces el cuadro ya se acuerda de la carpeta.</p>';
     // Desde la web, en Windows: la ventana de elegir se abre en «Documentos»; lo más fácil es pegar dónde está la carpeta
     if (EN_LA_WEB && EN_WINDOWS) return '<p>La primera vez hay que decirle al cuadro dónde están sus datos:</p><ol>'
       + `<li>Copia dónde está la carpeta: <span class="ruta"><code>${esc(RUTA_WINDOWS)}</code> <button class="boton claro" id="copiar-ruta">📋 Copiar la dirección de la carpeta</button></span></li>`
@@ -252,7 +265,7 @@
       + despues;
     return '<p>La primera vez hay que decirle al cuadro dónde están sus datos:</p><ol>'
       + '<li>Pulsa <b>Abrir los datos</b>.</li>'
-      + '<li>Elige la carpeta <b>Puntos de venta Pedro García</b> ' + (EN_LA_WEB ? '(a la izquierda, <b>Google Drive</b> → <b>Mi unidad</b>)' : '(la misma donde está este cuadro)')
+      + '<li>Elige la carpeta <b>Puntos de venta Pedro García</b> ' + (EN_LA_WEB ? '(a la izquierda, <b>Google Drive</b> → doble clic en <b>Mi unidad</b> → un clic en la carpeta)' : '(la misma donde está este cuadro)')
       + ' y pulsa <b>Seleccionar</b> (en Windows, <b>Seleccionar carpeta</b>).</li>'
       + permiso + despues;
   }
@@ -506,19 +519,13 @@
       el.innerHTML = `<span>📁 <b>«${esc(D.nombre)}»</b> · datos del ${esc(fechaCorta(D.ajustes.datos_leidos_el))}`
         + ` · ${plural(D.aplicados, 'cambio apuntado', 'cambios apuntados')} · ${alDia ? 'leída a' : 'copia de'} las ${hora}</span>`
         + `<span class="al-dia" id="al-dia" role="status"></span>`
-        + `<button class="mini" id="releer">${VOLVER_A_LEER}</button><button class="mini" id="cambiar-carpeta">${USAR_OTRA}</button>`
+        + `<button class="mini" id="releer">${VOLVER_A_LEER}</button><button class="mini" id="cambiar-carpeta">${USAR_OTRA}</button><button class="mini" data-conectar="1">🤖 Conectar con Claude</button>`
         + `<label class="quien${yo ? '' : ' falta'}">✍ Apuntas como <select id="quien-soy"><option value="">— elige quién eres —</option>${personas().map(p => `<option ${p === yo ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>`;
       $('#releer').onclick = () => comprobar(true);
       pintaAlDia();
       // Si no se elige otra, sigue la de antes, y se dice por qué
       $('#cambiar-carpeta').onclick = async () => { try { if (!await elegirYCargar()) avisar('⚠ ' + noSeElige('No se ha cambiado la carpeta: sigue la de antes.', USAR_OTRA), true); } catch (e) { mostrarFallo(e); } };
-      $('#quien-soy').onchange = e => {
-        persona = e.target.value;
-        try { if (persona) localStorage.setItem(GUARDA_PERSONA, persona); else localStorage.removeItem(GUARDA_PERSONA); } catch (er) { /* se elige cada vez */ }
-        e.target.closest('.quien').classList.toggle('falta', !persona);
-        $('#apunte').hidden = true;
-        repintar();
-      };
+      $('#quien-soy').onchange = e => ponerPersona(e.target.value);
     }
     const av = $('#avisos-datos');
     av.hidden = !D.avisos.length;
@@ -1805,6 +1812,75 @@
     }
   }
 
+  // ════════════════ «🤖 Conectar con Claude» ════════════════
+  /* Dos pasos: bajarse Claude (el de su ordenador) y pegarle un texto. El texto es para su ordenador (Mac o Windows) y para
+     quien es (Candela es la dueña: la carpeta está en su «Mi unidad»; a Claudia y a Zahara se la ha compartido Candela, y les
+     sale en «Compartido conmigo» hasta que tienen el acceso directo). Lo demás lo hace su Claude: encontrar la carpeta, el
+     acceso directo si falta, y decirle dónde se elige el modelo. Si no se sabe quién es o qué ordenador tiene, se pregunta antes. */
+  const DUENA = 'Candela';
+  let sistemaConectar = SISTEMA;
+  const eligiendo = { quien: false, sis: false };   // tras «Cambiar»: se vuelve a preguntar, sin borrar nada hasta que elija
+  function textoConectar(quien, sis) {
+    const mac = sis === 'mac', duena = quien === DUENA;
+    const donde = mac ? 'en el Mac, en la carpeta ~/Library/CloudStorage/GoogleDrive-<mi correo>/, dentro de «Mi unidad» (o «My Drive»)'
+      : 'en Windows, en la unidad de Google Drive (normalmente G:), dentro de «Mi unidad» (o «My Drive»)';
+    const falta = duena
+      ? 'Es mía: la subí yo a mi Drive. Si no la encuentras, dime en una frase qué pasa y qué hago.'
+      : `Me la ha compartido ${DUENA}, así que en Google Drive me sale en «Compartido conmigo». Si no está en «Mi unidad», ponle tú un acceso directo en «Mi unidad» si puedes; si no, dime el clic exacto: en drive.google.com, «Compartido conmigo» → clic derecho en la carpeta → «Organizar» → «Añadir acceso directo» → «Mi unidad» → «Añadir». A los pocos segundos sale en mi ordenador.`;
+    return `Hola, Claude. Soy ${quien} y tengo ${mac ? 'un Mac' : 'un ordenador con Windows'}. Trabajo con el cuadro «Puntos de venta Pedro García»: buscamos tiendas que puedan vender Pedro García y apuntamos lo que sabemos de cada una. Prepárate para ayudarme y hazlo tú todo lo que puedas. Yo solo pulso lo que tú no puedes (mis contraseñas y «Permitir»). Háblame en español sencillo, un paso cada vez.\n\n`
+      + '1. Si desde aquí no puedes mirar mis carpetas ni hacer cosas en mi ordenador, dime exactamente qué pulso para dártelo, y seguimos.\n'
+      + `2. Busca la carpeta «Puntos de venta Pedro García» de mi Google Drive: ${donde}. ${falta}\n`
+      + '3. Cuando la tengas, trabaja con esa carpeta. Si hace falta que te dé permiso, dime qué pulso.\n'
+      + '4. Dime dónde elijo el modelo y el esfuerzo: quiero Opus 5.5 con esfuerzo Alto. Si se me acaban los tokens muy rápido, para lo sencillo, esfuerzo Medio.\n'
+      + '5. Lee su CLAUDE.md y explícame en 3 líneas qué te puedo pedir: buscar tiendas, mirar su Instagram, rellenar sus fichas…';
+  }
+  function pintaConectar() {
+    const quien = eligiendo.quien ? '' : quienSoy(), sis = eligiendo.sis ? '' : sistemaConectar, listo = !!(quien && sis);
+    $('#conectar-quien').hidden = !!quien;
+    $('#conectar-sistema').hidden = !!sis;
+    $('#conectar-pasos').hidden = !listo;
+    $('#conectar-cambiar').hidden = !listo;
+    $('#conectar-copiado').textContent = '';
+    $('#conectar-para').textContent = listo ? `Para ${quien}, con ${sis === 'mac' ? 'Mac' : 'Windows'}.` : '';
+    if (!listo) return;
+    $('#conectar-boton-bajar').innerHTML = sis === 'mac' ? 'pulsa <b>«Download for macOS»</b> (bajar para Mac).'
+      : 'en la fila <b>«Windows»</b>, pulsa <b>«Download»</b> (bajar). Si tu Windows es ARM, la fila <b>«Windows (arm 64)»</b>.';
+    const texto = textoConectar(quien, sis);
+    $('#conectar-texto').value = texto;
+    // La aplicación de Claude (Mac y Windows) abre una conversación nueva con el texto ya escrito: no lo envía, lo envía ella
+    $('#conectar-abrir').href = 'claude://claude.ai/new?q=' + encodeURIComponent(texto);
+    $('#conectar-pegar').textContent = `En Claude, pégalo (${sis === 'mac' ? '⌘ y V' : 'Ctrl y V'} a la vez) y pulsa Enviar.`;
+  }
+  function abrirConectar() {
+    const d = $('#conectar');
+    sistemaConectar = SISTEMA;
+    eligiendo.quien = eligiendo.sis = false;
+    pintaConectar();
+    if (!d.open) d.showModal();
+    const f = d.querySelector('#conectar-quien:not([hidden]) button, #conectar-sistema:not([hidden]) button, #conectar-abrir');
+    if (f) f.focus();
+  }
+  function clicConectar(e) {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.conectarQuien) { eligiendo.quien = false; ponerPersona(b.dataset.conectarQuien); pintaConectar(); }
+    else if (b.dataset.conectarSistema) { eligiendo.sis = false; sistemaConectar = b.dataset.conectarSistema; pintaConectar(); }
+    else if (b.id === 'conectar-cambiar') { eligiendo.quien = eligiendo.sis = true; pintaConectar(); }
+    else if (b.id === 'conectar-copiar') return copiarConectar();
+    else if (b.id === 'conectar-cerrar') return $('#conectar').close();
+    else return;
+    const f = $('#conectar').querySelector('#conectar-quien:not([hidden]) button, #conectar-sistema:not([hidden]) button, #conectar-abrir');
+    if (f) f.focus();
+  }
+  // Si no se puede copiar (Chrome no deja), el texto queda marcado para copiarlo a mano
+  async function copiarConectar() {
+    const t = $('#conectar-texto'), dice = $('#conectar-copiado');
+    try { await navigator.clipboard.writeText(t.value); dice.textContent = '✔ Copiado. Ahora pégalo en Claude.'; } catch (e) {
+      t.focus(); t.select();
+      dice.textContent = '⚠ No se ha podido copiar: el texto ya está marcado. ' + (sistemaConectar === 'mac' ? 'Pulsa ⌘ (command) y C a la vez.' : 'Pulsa Ctrl y C a la vez.');
+    }
+  }
+
   // ════════════════ Los PDF ════════════════
   /* Cada ficha va en una hoja A4. Antes de imprimir se mide cada hoja: si una ficha es más larga que la hoja
      (muchas marcas, muchos puntos de venta cerca), se encoge lo justo para que quepa.
@@ -1877,6 +1953,8 @@
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.fila[data-ficha]')) { e.preventDefault(); e.target.click(); }
   });
 
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-conectar]')) abrirConectar(); });
+  $('#conectar').addEventListener('click', clicConectar);
   $('#ficha').addEventListener('click', clicFicha);
   $('#v-agentes').addEventListener('click', clicAgentes);
   $('#listado').addEventListener('click', clicListado);
